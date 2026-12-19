@@ -68,8 +68,8 @@ Fuori discussione per via degli standard: altri stack o un'app solo-frontend.
 ### Accesso (un solo utente)
 
 - Nessuna tabella utenti. L'unico utente è definito da variabili d'ambiente:
-  `SPRING_SECURITY_USER_NAME` e `SPRING_SECURITY_USER_PASSWORD` con l'hash bcrypt nel formato
-  `{bcrypt}$2a$...` (mai la password in chiaro nel `.env`). Il README spiega come generare l'hash e che nel
+  `APP_OWNER_USERNAME` e `APP_OWNER_PASSWORD_HASH` con l'hash bcrypt nel formato
+  `{bcrypt}$2a$...` (mai la password in chiaro nel `.env`). Se mancano, l'app non parte. Il README spiega come generare l'hash e che nel
   `.env` del server il valore va tra apici singoli, altrimenti Docker Compose interpreta i `$` come variabili.
 - Login/logout/me come da standard 07: `POST /api/v1/auth/login` (JSON), `POST /api/v1/auth/logout`,
   `GET /api/v1/auth/me`; sessione in DB con Spring Session JDBC; CSRF attivo; `401` per le API.
