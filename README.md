@@ -1,47 +1,70 @@
 # finance-tracker
 
-One sentence: what this does and for whom.
+A personal web app for one person (the owner) to track their **net worth** month by month and their
+**income and expenses**, in several currencies, with all totals in CHF (ECB exchange rates).
+
+Design: [`docs/superpowers/specs/2026-12-19-finance-tracker-design.md`](docs/superpowers/specs/2026-12-19-finance-tracker-design.md).
+Status: step 1 (skeleton: login and navigation). Net worth, ECB rates and income/expenses follow.
 
 ## Tech stack
 
-- Runtime / framework:
-- Database:
-- Hosting:
+- Runtime / framework: Java 25, Spring Boot 4 (Maven) in `backend/`; React + TypeScript + Vite in `frontend/`
+- Database: PostgreSQL 17, schema by Flyway; sessions in the database (Spring Session JDBC)
+- Hosting: one Docker image (Spring Boot serves the built SPA) on Hetzner, behind Nginx Proxy Manager
 
 ## Getting started
 
+Tools once per machine: Docker, SDKMAN (Java), fnm or nvm (Node). See project-standards `10-local-development.md`.
+
 ```bash
-cp .env.example .env   # fill in values
-# install deps
-# run migrations
-# start dev server
+sdk env install                 # Java from .sdkmanrc
+fnm install                     # Node from .nvmrc
+cp backend/.env.example backend/.env   # dev values; login owner / dev-password
+
+# Terminal 1: backend (starts the PostgreSQL container too)
+cd backend && ./mvnw spring-boot:run
+
+# Terminal 2: frontend
+cd frontend && npm ci && npm run dev     # → http://localhost:5173
 ```
+
+### The owner login
+
+There is no sign-up: the only account comes from `APP_OWNER_USERNAME` and `APP_OWNER_PASSWORD_HASH`
+(the app does not start without them). Create the hash with:
+
+```bash
+echo "{bcrypt}$(htpasswd -bnBC 10 "" 'your-password' | tr -d ':\n')"
+```
+
+(`htpasswd` is in `apache2-utils`.) In the server's `.env`, read by Docker Compose, put the value in
+single quotes, `APP_OWNER_PASSWORD_HASH='{bcrypt}$2y$10$...'`, otherwise Compose reads every `$` as a variable.
 
 ## Scripts
 
 | Command | What it does |
 |---------|--------------|
-| | |
+| `cd backend && ./mvnw spring-boot:run` | Run the backend (and the dev database) |
+| `cd backend && ./mvnw verify` | Format check, unit tests, integration tests (Testcontainers: needs Docker) |
+| `cd backend && ./mvnw spotless:apply` | Format Java |
+| `cd frontend && npm run dev` | Run the frontend on http://localhost:5173 (proxies `/api` to :8080) |
+| `cd frontend && npm run lint && npm run typecheck && npm test && npm run build` | Frontend checks |
+| `cd frontend && npm run format` | Format the frontend |
+| `docker compose -f backend/compose.yaml down -v` | Reset the dev database |
 
 ## Environments
 
 | Env | URL | Deploys from |
 |-----|-----|--------------|
-| staging | | `main` |
-| prod | | release / `main` |
+| prod | not deployed yet (step 4 of the design) | release |
 
 ## Deploy & rollback
 
-How to deploy:
-
-How to roll back:
+Not set up yet: step 4 of the design (project-standards 05).
 
 ## Backup & restore
 
-- RPO: 24h · RTO: <fill in>
-- Backups: what, where, schedule
-- Restore runbook: `docs/runbooks/restore.md`
-- Last restore test: YYYY-MM-DD
+Not set up yet: step 4 of the design, before any real data (project-standards 01).
 
 ## Standards
 

@@ -41,7 +41,14 @@ the repository `LuuckA21/project-standards` to this session (or to give you a lo
 
 ## Project specifics
 
+- What it is and why: `docs/superpowers/specs/2026-12-19-finance-tracker-design.md` (single owner, net worth +
+  income/expenses, multi-currency with totals in CHF). Plans per step in `docs/superpowers/plans/`.
+- UI copy is Italian only; code, commits and docs in English.
+- Single owner: no users table; login account from `APP_OWNER_USERNAME` / `APP_OWNER_PASSWORD_HASH`.
+- Integration tests are `*IT` classes run by failsafe in `./mvnw verify`; they need Docker (Testcontainers).
+- Frontend lint is oxlint (with jsx-a11y) + Prettier, as the current Vite template ships it.
+
 - Backend (in `backend/`): run `./mvnw spring-boot:run` · test `./mvnw verify` · format `./mvnw spotless:apply`
-- Frontend (in `frontend/`): run `npm run dev` · check `npm run lint && npm run typecheck && npm test`
+- Frontend (in `frontend/`): run `npm run dev` · check `npm run lint && npm run typecheck && npm test && npm run build` · format `npm run format`
 - Releasing: in the PR, bump `<version>` in `backend/pom.xml` (`./mvnw versions:set -DnewVersion=X.Y.Z -DgenerateBackupPoms=false`) and add the `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`
 - DB changes: new Flyway migration in `backend/src/main/resources/db/migration/`, never edit an applied one
