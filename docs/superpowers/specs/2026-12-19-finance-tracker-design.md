@@ -288,8 +288,15 @@ Una PR piccola per passo (02), ciascuna con test e CI verde:
    unico, SPA servita da Spring, layout con navigazione, CI.
 2. **Cambi BCE**: tabella, scarico storico e giornaliero, `GET /currencies`, funzione di conversione.
 3. **Patrimonio**: posizioni, inserimento mese, riepilogo e grafici.
-4. **Entrate e uscite**: categorie, etichette, movimenti, report e grafici.
-5. *(versione successiva)* Import CSV, con un design a parte.
+4. **Messa online** (scelta del proprietario: subito dopo il patrimonio, così può iniziare a inserire i mesi):
+   workflow `release.yml`/`deploy.yml`, `docker-compose.yml` e `.env.example` del server, `backup.sh` e primo
+   test di ripristino, seguendo 01, 05 e 13. Passi che fa solo il proprietario (il piano li elenca come
+   checklist): DNS, host nel proxy con il limite sui tentativi di login, repository dei backup, Bitwarden,
+   secret di GitHub, e infine release e deploy. Dominio e server (con le porte) li indica il proprietario
+   all'inizio di questo passo; finché mancano, i file usano segnaposto.
+   Da qui in poi ci sono dati veri: ogni migrazione deve essere retrocompatibile (05).
+5. **Entrate e uscite**: categorie, etichette, movimenti, report e grafici.
+6. *(versione successiva)* Import CSV, con un design a parte.
 
 ## Lasciato al builder
 
