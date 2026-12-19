@@ -31,6 +31,8 @@ class SecurityConfig {
                 .anyRequest()
                 .permitAll())
         .csrf(csrf -> csrf.spa())
+        // the SPA redirects by itself; a saved request would write a session row per anonymous hit
+        .requestCache(cache -> cache.disable())
         .exceptionHandling(
             e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
         .logout(logout ->

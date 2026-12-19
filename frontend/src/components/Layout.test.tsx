@@ -52,6 +52,15 @@ describe("Layout", () => {
     expect(fetchMock.mock.calls[0][1].method).toBe("POST");
   });
 
+  it("Esci still navigates to /login when the logout request fails", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    renderLayout();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Esci" }));
+    expect(
+      await screen.findByRole("heading", { name: "Pagina login" }),
+    ).toBeInTheDocument();
+  });
+
   it("has no axe violations", async () => {
     const { container } = renderLayout();
     expect(await axe(container)).toHaveNoViolations();

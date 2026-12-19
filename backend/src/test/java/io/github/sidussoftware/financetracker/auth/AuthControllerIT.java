@@ -1,7 +1,6 @@
 package io.github.sidussoftware.financetracker.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -12,6 +11,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import io.github.sidussoftware.financetracker.TestcontainersConfiguration;
 import jakarta.servlet.http.Cookie;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,6 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -36,11 +39,29 @@ class AuthControllerIT {
   @Autowired MockMvc mvc;
   @Autowired JdbcClient jdbc;
 
+  /**
+   * The CSRF token the way the SPA gets it: the XSRF-TOKEN cookie from any API response, sent back
+   * in the header. (Spring Security Test's csrf() would switch the app to session-stored tokens for
+   * the rest of the test run, so it is not used here.)
+   */
+  private RequestPostProcessor realCsrf() throws Exception {
+    Cookie token =
+        mvc.perform(get("/api/v1/auth/me")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+    return request -> {
+      var cookies =
+          new ArrayList<>(List.of(Optional.ofNullable(request.getCookies()).orElse(new Cookie[0])));
+      cookies.add(token);
+      request.setCookies(cookies.toArray(Cookie[]::new));
+      request.addHeader("X-XSRF-TOKEN", token.getValue());
+      return request;
+    };
+  }
+
   /** Spring Session keeps the session in the database; the browser only holds this cookie. */
   private Cookie login() throws Exception {
     return mvc.perform(
             post("/api/v1/auth/login")
-                .with(csrf())
+                .with(realCsrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(VALID))
         .andExpect(status().isOk())
@@ -54,6 +75,15 @@ class AuthControllerIT {
     mvc.perform(get("/api/v1/auth/me"))
         .andExpect(status().isUnauthorized())
         .andExpect(cookie().exists("XSRF-TOKEN"));
+  }
+
+  @Test
+  void anonymousRequestCreatesNoSession() throws Exception {
+    long before = jdbc.sql("select count(*) from spring_session").query(Long.class).single();
+    // Asserted on the table: MockMvc itself sets a SESSION cookie even when no session is stored.
+    mvc.perform(get("/api/v1/auth/me")).andExpect(status().isUnauthorized());
+    assertThat(jdbc.sql("select count(*) from spring_session").query(Long.class).single())
+        .isEqualTo(before);
   }
 
   @Test
@@ -81,7 +111,7 @@ class AuthControllerIT {
   void loginReturnsUsername() throws Exception {
     mvc.perform(
             post("/api/v1/auth/login")
-                .with(csrf())
+                .with(realCsrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(VALID))
         .andExpect(status().isOk())
@@ -92,7 +122,7 @@ class AuthControllerIT {
   void wrongPasswordIs401ProblemDetail() throws Exception {
     mvc.perform(
             post("/api/v1/auth/login")
-                .with(csrf())
+                .with(realCsrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
@@ -106,7 +136,7 @@ class AuthControllerIT {
   void blankUsernameIs400WithFieldError() throws Exception {
     mvc.perform(
             post("/api/v1/auth/login")
-                .with(csrf())
+                .with(realCsrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
@@ -119,7 +149,7 @@ class AuthControllerIT {
   @Test
   void logoutEndsSession() throws Exception {
     var session = login();
-    mvc.perform(post("/api/v1/auth/logout").with(csrf()).cookie(session))
+    mvc.perform(post("/api/v1/auth/logout").with(realCsrf()).cookie(session))
         .andExpect(status().isNoContent());
     mvc.perform(get("/api/v1/auth/me").cookie(session)).andExpect(status().isUnauthorized());
   }
@@ -127,7 +157,10 @@ class AuthControllerIT {
   @Test
   void sessionStoredInDatabase() throws Exception {
     login();
-    assertThat(jdbc.sql("select count(*) from spring_session").query(Long.class).single())
+    assertThat(
+            jdbc.sql("select count(*) from spring_session where principal_name = 'owner'")
+                .query(Long.class)
+                .single())
         .isPositive();
   }
 }

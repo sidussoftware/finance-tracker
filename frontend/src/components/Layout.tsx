@@ -14,9 +14,12 @@ export function Layout() {
   const navigate = useNavigate();
 
   async function logout() {
-    await api("/auth/logout", { method: "POST" });
-    queryClient.clear();
-    navigate("/login", { replace: true });
+    try {
+      await api("/auth/logout", { method: "POST" });
+    } finally {
+      queryClient.clear();
+      navigate("/login", { replace: true });
+    }
   }
 
   return (
