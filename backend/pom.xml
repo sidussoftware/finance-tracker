@@ -142,6 +142,19 @@
 				</configuration>
 			</plugin>
 			<plugin>
+				<!-- runs the *IT integration tests (Testcontainers) in verify -->
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<goal>verify</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
 				<groupId>com.diffplug.spotless</groupId>
 				<artifactId>spotless-maven-plugin</artifactId>
 				<!-- use the latest version: older google-java-format releases can't parse new Java syntax -->

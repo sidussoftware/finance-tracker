@@ -21,6 +21,9 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+  session:
+    jdbc:
+      initialize-schema: never # the table comes from a Flyway migration (08)
   mvc:
     problemdetails:
       enabled: true
@@ -50,6 +53,9 @@ management:
 app:
   base-url: ${APP_URL}
   frontend-origin: ${FRONTEND_ORIGIN}
+  owner:
+    username: ${APP_OWNER_USERNAME:}
+    password-hash: ${APP_OWNER_PASSWORD_HASH:}
 
 ---
 spring:
