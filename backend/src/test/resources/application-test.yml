@@ -1,0 +1,12 @@
+app:
+  base-url: http://localhost
+  frontend-origin: http://localhost
+  owner:
+    username: owner
+    # bcrypt of "test-password"
+    password-hash: "{bcrypt}$2y$10$ssOwCbkEwjofrMNexEMBZ.Xu1/W2DtOQE.oXUpU8s0DXrp45Xvfne"
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
