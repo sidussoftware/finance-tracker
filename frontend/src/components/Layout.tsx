@@ -16,10 +16,11 @@ export function Layout() {
   async function logout() {
     try {
       await api("/auth/logout", { method: "POST" });
-    } finally {
-      queryClient.clear();
-      navigate("/login", { replace: true });
+    } catch {
+      // Leave the app anyway: an unreachable server must not keep the owner "logged in" here.
     }
+    queryClient.clear();
+    navigate("/login", { replace: true });
   }
 
   return (
