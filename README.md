@@ -4,7 +4,7 @@ A personal web app for one person (the owner) to track their **net worth** month
 **income and expenses**, in several currencies, with all totals in CHF (ECB exchange rates).
 
 Design: [`docs/superpowers/specs/2026-12-19-finance-tracker-design.md`](docs/superpowers/specs/2026-12-19-finance-tracker-design.md).
-Status: step 1 (skeleton: login and navigation). Net worth, ECB rates and income/expenses follow.
+Status: step 2 (login, navigation, ECB exchange rates). Net worth and income/expenses follow.
 
 ## Tech stack
 
@@ -39,6 +39,13 @@ echo "{bcrypt}$(htpasswd -bnBC 10 "" 'your-password' | tr -d ':\n')"
 
 (`htpasswd` is in `apache2-utils`.) In the server's `.env`, read by Docker Compose, put the value in
 single quotes, `APP_OWNER_PASSWORD_HASH='{bcrypt}$2y$10$...'`, otherwise Compose reads every `$` as a variable.
+
+### ECB exchange rates
+
+The app downloads the ECB reference rates at startup and every day at 17:00 Europe/Zurich, so the backend
+(locally and on the server) needs outbound HTTPS to `www.ecb.europa.eu`. The first start loads the full history
+since 1999 (about 220,000 rows, a few seconds); later runs only add the last 90 days. A failed download is
+logged at ERROR and retried on the next run. Tests never download: `app.ecb.enabled` is false there.
 
 ## Scripts
 

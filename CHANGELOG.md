@@ -9,3 +9,4 @@ GitHub Release notes (see `.github/workflows/release.yml`), so write it for user
 ### Added
 - Login for the single owner account, with the session kept across restarts.
 - Navigation: Patrimonio, Movimenti, Report, Impostazioni (pages coming in the next releases).
+- Daily ECB exchange rates (full history since 1999) and the list of usable currencies.

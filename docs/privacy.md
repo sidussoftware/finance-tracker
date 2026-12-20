@@ -22,6 +22,12 @@ Last reviewed: 2026-12-19
 
 The daily ECB exchange-rate download sends no personal data.
 
+## Data sources
+
+| Source | What | How |
+|--------|------|-----|
+| European Central Bank | Euro foreign exchange reference rates (public data) | Daily HTTPS download from `www.ecb.europa.eu`; a plain GET, no account, no personal data sent. Not a processor. |
+
 ## Processors
 
 | Processor | Purpose | Data location | Transfer basis | DPA |
