@@ -22,7 +22,8 @@ const fieldError = (error: Error | null, field: string) =>
 /** The message for an error that no field shows. */
 function formError(error: Error | null) {
   if (!error) return null;
-  if (error instanceof ApiError && error.errors.length > 0) return null;
+  if (error instanceof ApiError && error.errors.length > 0)
+    return "Correggi i campi evidenziati.";
   return error instanceof ApiError && error.status < 500
     ? error.detail
     : "Operazione non riuscita. Riprova.";

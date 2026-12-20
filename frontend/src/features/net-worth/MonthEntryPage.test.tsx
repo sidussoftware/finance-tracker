@@ -1,4 +1,10 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -199,7 +205,61 @@ describe("MonthEntryPage", () => {
     await user.type(ubs, "12a");
     await user.click(screen.getByRole("button", { name: "Salva" }));
     expect(ubs).toHaveAccessibleDescription("Numero non valido.");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Correggi i campi evidenziati.",
+    );
     expect(puts()).toHaveLength(0);
+  });
+
+  it("keeps working when the month gains a position", async () => {
+    server(november);
+    const { queryClient } = renderMonth();
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Quantità Apple"), "3");
+    const extra = { ...november.rows[0], positionId: "n", name: "Nuovo" };
+    act(() =>
+      queryClient.setQueryData(["net-worth", "months", "2026-11"], {
+        ...november,
+        rows: [...november.rows, extra],
+      }),
+    );
+    expect(await screen.findByLabelText("Valore Nuovo")).toHaveValue("12’400");
+    expect(screen.getByLabelText("Quantità Apple")).toHaveValue("3");
+  });
+
+  it("shows an error on a field without input on its row", async () => {
+    server(november, () =>
+      jsonResponse(400, {
+        status: 400,
+        detail: "Validation failed",
+        errors: [
+          { field: "values[0].positionId", message: "Posizione inesistente." },
+        ],
+      }),
+    );
+    renderMonth();
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Salva" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Valore UBS")).toHaveAccessibleDescription(
+        "Posizione inesistente.",
+      ),
+    );
+  });
+
+  it("links to the months before and after, and lets the picker be typed in", async () => {
+    server(november);
+    renderMonth();
+    expect(
+      await screen.findByRole("link", { name: "Mese precedente" }),
+    ).toHaveAttribute("href", "/patrimonio/2026-10");
+    expect(
+      screen.getByRole("link", { name: "Mese successivo" }),
+    ).toHaveAttribute("href", "/patrimonio/2026-12");
+    const picker = screen.getByLabelText("Mese");
+    fireEvent.change(picker, { target: { value: "" } });
+    expect(picker).toHaveValue("");
   });
 
   it("rejects a future or malformed month", async () => {

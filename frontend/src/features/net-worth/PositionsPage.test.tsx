@@ -140,6 +140,9 @@ describe("PositionsPage", () => {
     const name = within(form).getByLabelText("Nome");
     await waitFor(() => expect(name).toHaveAttribute("aria-invalid", "true"));
     expect(name).toHaveAccessibleDescription("Al massimo 100 caratteri.");
+    expect(within(form).getByRole("alert")).toHaveTextContent(
+      "Correggi i campi evidenziati.",
+    );
   });
 
   it("locks type and currency of a position with values", async () => {

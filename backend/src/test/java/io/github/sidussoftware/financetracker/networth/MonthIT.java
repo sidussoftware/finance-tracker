@@ -110,6 +110,13 @@ class MonthIT {
   }
 
   @Test
+  void nullRowRejected() throws Exception {
+    save("2026-11", "null")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("values[0]"));
+  }
+
+  @Test
   void savesAndReadsAMonth() throws Exception {
     save("2026-11", total(UBS, "12400") + "," + quantityPrice(VWCE, "45", "118.20"))
         .andExpect(status().isOk())

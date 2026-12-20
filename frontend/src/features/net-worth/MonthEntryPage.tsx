@@ -71,7 +71,9 @@ function parseErrorField(field: string) {
 
 function MonthForm({ month, data }: { month: string; data: MonthResponse }) {
   const save = useSaveMonth(month);
-  const [inputs, setInputs] = useState(() => initialInputs(data.rows));
+  const [typed, setInputs] = useState<Inputs>({});
+  // Rows the month gains later (a refetch) start from their stored values.
+  const inputs = { ...initialInputs(data.rows), ...typed };
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -117,9 +119,9 @@ function MonthForm({ month, data }: { month: string; data: MonthResponse }) {
           const at = parseErrorField(e.field);
           const sent = at && values[at.index];
           if (!sent) continue;
-          mapped[
-            at.field ? `${sent.positionId}.${at.field}` : sent.positionId
-          ] = e.message;
+          const shown = at.field && (FIELDS as string[]).includes(at.field);
+          mapped[shown ? `${sent.positionId}.${at.field}` : sent.positionId] =
+            e.message;
         }
         setErrors(mapped);
       },
@@ -250,9 +252,9 @@ function MonthForm({ month, data }: { month: string; data: MonthResponse }) {
       </div>
       <p className="hint">Il delta include l'effetto del cambio.</p>
       <RatesAsOf />
-      {failure && (
+      {(failure || Object.keys(errors).length > 0) && (
         <p role="alert" className="error">
-          {failure}
+          {failure ?? "Correggi i campi evidenziati."}
         </p>
       )}
       <div className="actions">
@@ -287,17 +289,35 @@ export function MonthEntryPage() {
       <h1>Patrimonio — {formatMonth(month)}</h1>
       <div className="field month-picker">
         <label htmlFor="month">Mese</label>
+        {/* Uncontrolled: partial input while typing must not be reverted. */}
         <input
+          key={month}
           id="month"
           type="month"
           min="1999-01"
           max={currentMonth()}
-          value={month}
+          defaultValue={month}
           onChange={(e) =>
             isMonth(e.target.value) && navigate(`/patrimonio/${e.target.value}`)
           }
         />
       </div>
+      <ul className="links">
+        {month > "1999-01" && (
+          <li>
+            <Link to={`/patrimonio/${addMonths(month, -1)}`}>
+              Mese precedente
+            </Link>
+          </li>
+        )}
+        {month < currentMonth() && (
+          <li>
+            <Link to={`/patrimonio/${addMonths(month, 1)}`}>
+              Mese successivo
+            </Link>
+          </li>
+        )}
+      </ul>
       {query.isPending ? (
         <p>Caricamento…</p>
       ) : query.isError ? (

@@ -11,6 +11,8 @@ import {
   LineChart,
   ResponsiveContainer,
   Tooltip,
+  usePlotArea,
+  useYAxisScale,
   XAxis,
   YAxis,
 } from "recharts";
@@ -84,6 +86,7 @@ export function TotalChart({ months }: { months: SummaryMonth[] }) {
       <figcaption>Totale nel tempo (CHF)</figcaption>
       <Chart>
         <LineChart
+          accessibilityLayer={false}
           data={data}
           margin={{ top: 8, right: 16, bottom: 0, left: 8 }}
         >
@@ -170,6 +173,7 @@ export function CompositionChart({ month }: { month: SummaryMonth }) {
             initialDimension={{ width: 400, height: data.length * 36 + 40 }}
           >
             <BarChart
+              accessibilityLayer={false}
               data={data}
               layout="vertical"
               margin={{ top: 0, right: 56, bottom: 0, left: 8 }}
@@ -232,6 +236,48 @@ export function CompositionChart({ month }: { month: SummaryMonth }) {
   );
 }
 
+const MIN_LABEL_BAND = 16; // px: a thinner band leaves its name to the legend and tooltip
+
+/** Names each stacked band at its right end, mid-band, so identity is not colour alone. */
+function EndLabels({
+  types,
+  last,
+}: {
+  types: PositionType[];
+  last: Record<string, number | string>;
+}) {
+  const y = useYAxisScale();
+  const plot = usePlotArea();
+  if (!y || !plot) return null;
+  // Each band runs from the sum of the bands below it to that sum plus its own value.
+  const tops = types.map((_, i) =>
+    types.slice(0, i + 1).reduce((sum, t) => sum + Number(last[t] ?? 0), 0),
+  );
+  return (
+    <g>
+      {types.map((type, i) => {
+        const bottom = y(i === 0 ? 0 : tops[i - 1]);
+        const top = y(tops[i]);
+        if (bottom === undefined || top === undefined) return null;
+        if (bottom - top < MIN_LABEL_BAND) return null;
+        return (
+          <text
+            key={type}
+            className="end-label"
+            x={plot.x + plot.width + 8}
+            y={(bottom + top) / 2}
+            dominantBaseline="middle"
+            fill={INK}
+            fontSize={12}
+          >
+            {TYPE_LABELS[type]}
+          </text>
+        );
+      })}
+    </g>
+  );
+}
+
 export function ByTypeChart({ months }: { months: SummaryMonth[] }) {
   const types = POSITION_TYPES.filter((type) =>
     months.some((m) => m.byType.some((t) => t.type === type)),
@@ -249,8 +295,9 @@ export function ByTypeChart({ months }: { months: SummaryMonth[] }) {
       <figcaption>Per tipo nel tempo (CHF)</figcaption>
       <Chart>
         <AreaChart
+          accessibilityLayer={false}
           data={data}
-          margin={{ top: 8, right: 16, bottom: 0, left: 8 }}
+          margin={{ top: 8, right: 112, bottom: 0, left: 8 }}
         >
           <CartesianGrid stroke={GRID} vertical={false} />
           <XAxis dataKey="month" tickFormatter={monthTick} {...axisProps} />
@@ -261,17 +308,17 @@ export function ByTypeChart({ months }: { months: SummaryMonth[] }) {
           />
           <Legend
             itemSorter={null}
-            formatter={(type: string) => (
-              <span style={{ color: INK }}>
-                {TYPE_LABELS[type as PositionType]}
-              </span>
+            formatter={(name: string) => (
+              <span style={{ color: INK }}>{name}</span>
             )}
           />
+          <EndLabels types={types} last={data.at(-1) ?? {}} />
           {types.map((type) => (
             <Area
               key={type}
               type="monotone"
               dataKey={type}
+              name={TYPE_LABELS[type]}
               stackId="types"
               stroke={TYPE_COLORS[type]}
               strokeWidth={2}

@@ -142,6 +142,31 @@ describe("NetWorthPage", () => {
     expect(await within(october).findByText("12’050.00")).toBeInTheDocument();
   });
 
+  it("keeps the charts out of the tab order", async () => {
+    server(summary);
+    const { container } = renderPage();
+    await screen.findByRole("table", { name: "Posizioni, Novembre 2026" });
+    expect(
+      container.querySelectorAll(".recharts-surface").length,
+    ).toBeGreaterThan(0);
+    const focusable = [
+      ...container.querySelectorAll('[aria-hidden="true"] [tabindex]'),
+    ]
+      .filter((el) => el.getAttribute("tabindex") !== "-1")
+      .map((el) => `${el.tagName}.${el.getAttribute("class")}`);
+    expect(focusable).toEqual([]);
+  });
+
+  it("names the stacked areas at their end", async () => {
+    server(summary);
+    const { container } = renderPage();
+    await screen.findByRole("table", { name: "Posizioni, Novembre 2026" });
+    const labels = [...container.querySelectorAll(".end-label")].map(
+      (label) => label.textContent,
+    );
+    expect(labels).toEqual(["Conto", "ETF"]);
+  });
+
   it("has no axe violations", async () => {
     server(summary);
     const { container } = renderPage();
