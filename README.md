@@ -4,7 +4,7 @@ A personal web app for one person (the owner) to track their **net worth** month
 **income and expenses**, in several currencies, with all totals in CHF (ECB exchange rates).
 
 Design: [`docs/superpowers/specs/2026-12-19-finance-tracker-design.md`](docs/superpowers/specs/2026-12-19-finance-tracker-design.md).
-Status: step 3 (login, navigation, ECB exchange rates, net worth). Go-live and income/expenses follow.
+Status: step 4 (go-live: production and staging setup). Income/expenses follow.
 
 ## Tech stack
 
@@ -61,13 +61,92 @@ logged at ERROR and retried on the next run. Tests never download: `app.ecb.enab
 
 ## Environments
 
-| Env | URL | Deploys from |
-|-----|-----|--------------|
-| prod | not deployed yet (step 4 of the design) | release |
+| Env | URL | Deploys from | Data |
+|-----|-----|--------------|------|
+| prod | https://finance.example.ch | a published release | real |
+| staging | https://staging.finance.example.ch (basic auth) | by hand: *Actions → Deploy → staging* | synthetic only, never a prod copy |
+| local | http://localhost:5173 | your working copy | dev data (`db/dev-data`) |
+
+`finance.example.ch` is a placeholder until the DNS records exist: replace it everywhere (`git grep -l finance.example.ch`).
+Staging runs only when needed; stop it with `docker compose down` in its folder (the data volume is kept).
+
+## Server setup (once)
+
+The app runs on the existing servers (`prd-proxy-01` with Nginx Proxy Manager, `prd-apps-01` with rootless Docker),
+set up as in project-standards [13](https://github.com/LuuckA21/project-standards/blob/main/13-new-server.md). The
+generic steps are in [05 → Once per app](https://github.com/LuuckA21/project-standards/blob/main/05-deploy-environments.md);
+this app's values:
+
+| | prod | staging |
+|---|---|---|
+| Folder on `prd-apps-01` | `/srv/apps/finance-tracker` | `/srv/apps/finance-tracker-staging` |
+| Private IP : `APP_PORT` | `10.0.0.3:8084` | `10.0.0.3:8085` |
+| Domain | `finance.example.ch` | `staging.finance.example.ch` + NPM Access List |
+| Files | `deploy/docker-compose.yml`, `deploy/.env.example` → `.env`; `deploy.sh` from project-standards `templates/server/` | same, own passwords |
+| Backups | `/etc/backup/finance-tracker.env`, see [Backup & restore](#backup--restore) | none (synthetic data) |
+
+Checklist, in order (the owner; Claude never touches the servers):
+
+- [ ] DNS: `A` records for `finance.example.ch` and `staging.finance.example.ch` → the proxy's public IP.
+- [ ] Bitwarden: owner password (prod and staging differ), both `POSTGRES_PASSWORD`s (`openssl rand -hex 32`), the
+  staging basic-auth user, the restic password, the Swiss Backup keys, the deploy key.
+- [ ] Deploy key for this project ([13 → New project: add its deploy key](https://github.com/LuuckA21/project-standards/blob/main/13-new-server.md)):
+  its public line in `jump`'s (proxy) and `appsvc`'s (app server) `authorized_keys`.
+- [ ] GitHub (*Settings → Secrets and variables → Actions*): secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`; variables
+  `DEPLOY_JUMP_HOST`, `DEPLOY_HOST` (`10.0.0.3`), `DEPLOY_SSH_PORT`.
+- [ ] App server: `docker login ghcr.io` as `appsvc` (token with only `read:packages`), if not done for another app yet.
+- [ ] App server: both folders with `docker-compose.yml`, `deploy.sh` and `.env` (05 → Once per app, steps 2–3);
+  fill in `.env`, the password hash in single quotes ([The owner login](#the-owner-login)).
+- [ ] Nginx Proxy Manager: proxy host `finance.example.ch` → `http://10.0.0.3:8084`, Let's Encrypt, Force SSL,
+  HTTP/2, HSTS, *Block Common Exploits*, and this *Advanced* snippet:
+
+  ```nginx
+  # Rate limit the login only (03); zone app_auth in http_top.conf. /auth/me must not be limited: the SPA calls it on every load.
+  location = /api/v1/auth/login {
+      limit_req zone=app_auth burst=10 nodelay;
+      limit_req_status 429;
+      include conf.d/include/proxy.conf;
+  }
+  ```
+
+  Then check that the limit works and browsing doesn't hit it:
+
+  ```bash
+  for i in $(seq 25); do curl -s -o /dev/null -w '%{http_code}\n' -X POST https://finance.example.ch/api/v1/auth/login; done | sort | uniq -c
+  ```
+
+  Expected: some `429` (the others `403`: no CSRF token). Reloading the app many times never gives a `429`.
+- [ ] Nginx Proxy Manager: proxy host `staging.finance.example.ch` → `http://10.0.0.3:8085`, same settings, with an
+  Access List (basic auth) under *Details*.
+- [ ] Backups: [Backup & restore → Setup](#setup), including the first restore test on the server.
+- [ ] First release (see below); check the site, log in, reload: still logged in.
+- [ ] Staging: *Actions → Deploy → staging* once; deploy a deliberately broken image there once to see the automatic
+  rollback.
+- [ ] Uptime check on `https://finance.example.ch/actuator/health`; this app in project-standards `apps/README.md`
+  (index and ports 8084/8085).
+- [ ] `docs/privacy.md`: the DPA dates.
 
 ## Deploy & rollback
 
-Not set up yet: step 4 of the design (project-standards 05).
+- **Release** (production): in the PR, bump the version (`cd backend && ./mvnw versions:set -DnewVersion=X.Y.Z
+  -DgenerateBackupPoms=false`) and add the `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`. On merge,
+  `release.yml` builds `ghcr.io/sidussoftware/finance-tracker:vX.Y.Z` and a draft release. Publishing the draft as
+  *Latest* runs `deploy.yml`, which deploys that image to production through the proxy (jump host) and the server's
+  `deploy.sh`.
+- **Staging**: *Actions → Deploy → Run workflow → staging* on any branch builds `…:<commit sha>` and deploys it.
+- **Automatic rollback**: if the new container is not healthy within 180 s, `deploy.sh` puts the previous tag back
+  and the workflow fails.
+- **Manual rollback**, on the app server as `appsvc` (from opsadmin: `sudo machinectl shell appsvc@`):
+
+  ```bash
+  cd /srv/apps/finance-tracker
+  tail .deploy-history        # deployed tags, newest last
+  ./deploy.sh v0.1.0          # the tag to go back to
+  ```
+
+- A rollback changes the image, never the database schema. So every migration must also work with the previous
+  release (backwards-compatible, project-standards 08): add columns and tables, never drop or rename in the same
+  release that stops using them.
 
 ## Backup & restore
 

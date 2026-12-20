@@ -8,7 +8,7 @@ about other people is collected. There is therefore no public privacy policy, da
 deletion (design: *Privacy*).
 
 Controller: the owner (private use)
-Last reviewed: 2026-12-19
+Last reviewed: 2026-12-20
 
 ## Processing activities
 
@@ -19,6 +19,8 @@ Last reviewed: 2026-12-19
 | Income and expenses | transactions (date, amount, currency, category, tags, note) | Owner | Own use | Until the owner deletes them |
 | Security logs | IP address, user agent, timestamps | Owner | Security | 30 days |
 | Backups | All of the above | Owner | Data safety | 12 months |
+
+Staging holds synthetic data only, never a copy of production, and has no backups.
 
 The daily ECB exchange-rate download sends no personal data.
 
@@ -32,8 +34,8 @@ The daily ECB exchange-rate download sends no personal data.
 
 | Processor | Purpose | Data location | Transfer basis | DPA |
 |-----------|---------|---------------|----------------|-----|
-| Hetzner Online GmbH | Hosting | Germany / Finland | EU: adequate | <link, at deploy (step 4)> |
-| Infomaniak Network SA (Swiss Backup) | Encrypted backups (restic) | Switzerland | No transfer | <link, at deploy (step 4)> |
+| Hetzner Online GmbH | Hosting | Germany / Finland | EU: adequate | Signed in the console on <date> (owner, at server setup) |
+| Infomaniak Network SA (Swiss Backup) | Encrypted backups (restic) | Switzerland | No transfer | Signed in the console on <date> (owner, at server setup) |
 | Sentry (if enabled) | Error tracking, `send-default-pii: false` | EU region | Adequate | <link> |
 | GitHub | Source code (no personal data) | USA | DPF | — |
 
