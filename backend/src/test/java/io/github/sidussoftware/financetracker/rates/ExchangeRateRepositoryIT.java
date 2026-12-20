@@ -78,6 +78,13 @@ class ExchangeRateRepositoryIT {
   }
 
   @Test
+  void nullAmountIsNull() {
+    // An empty month in a LEFT JOIN calls to_chf(NULL, NULL, NULL): no amount, not an error.
+    assertThat(jdbc.sql("select to_chf(null, null, null)").query(BigDecimal.class).optional())
+        .isEmpty();
+  }
+
+  @Test
   void weekendUsesPreviousRate() {
     insert(FRI, "CHF", "0.9300");
     insert(FRI, "USD", "1.0400");

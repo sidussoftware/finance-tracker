@@ -76,6 +76,10 @@ final class EcbRatesParser {
     if (root) {
       throw new EcbFormatException("empty ECB rates file");
     }
+    // Both ECB files always hold rates: none means a gateway error page or a changed format.
+    if (rates.isEmpty()) {
+      throw new EcbFormatException("no rates in ECB file");
+    }
     return rates;
   }
 

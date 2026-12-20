@@ -33,13 +33,18 @@ BEGIN
 END;
 $$;
 
--- amount in `currency` converted to CHF at `on_date`: amount × rate(CHF, d) / rate(currency, d).
-CREATE FUNCTION to_chf(amount numeric, currency char(3), on_date date) RETURNS numeric
+-- amount in `amount_currency` converted to CHF at `on_date`:
+-- amount × rate(CHF, d) / rate(amount_currency, d). A NULL amount (an outer join's empty row) is NULL.
+-- Parameter names differ from column names: plpgsql would find them ambiguous in a future query.
+CREATE FUNCTION to_chf(amount numeric, amount_currency char(3), on_date date) RETURNS numeric
 LANGUAGE plpgsql STABLE AS $$
 BEGIN
-    IF currency = 'CHF' THEN
+    IF amount IS NULL THEN
+        RETURN NULL;
+    END IF;
+    IF amount_currency = 'CHF' THEN
         RETURN amount;
     END IF;
-    RETURN amount * exchange_rate_on('CHF', on_date) / exchange_rate_on(currency, on_date);
+    RETURN amount * exchange_rate_on('CHF', on_date) / exchange_rate_on(amount_currency, on_date);
 END;
 $$;

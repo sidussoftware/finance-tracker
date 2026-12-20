@@ -34,6 +34,21 @@ class EcbRatesParserTest {
   }
 
   @Test
+  void rejectsFileWithoutRates() {
+    String xml =
+        """
+        <?xml version="1.0"?>
+        <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+          <soap:Body><soap:Fault><faultstring>Service unavailable</faultstring></soap:Fault></soap:Body>
+        </soap:Envelope>
+        """;
+
+    assertThatThrownBy(() ->
+            EcbRatesParser.parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8))))
+        .isInstanceOf(EcbFormatException.class);
+  }
+
+  @Test
   void rejectsMalformedXml() {
     assertThatThrownBy(() -> EcbRatesParser.parse(fixture("malformed.xml")))
         .isInstanceOf(EcbFormatException.class);
