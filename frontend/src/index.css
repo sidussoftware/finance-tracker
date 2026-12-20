@@ -72,3 +72,136 @@ input {
     animation: none !important;
   }
 }
+
+select {
+  font: inherit;
+  min-height: 2.25rem;
+}
+
+table {
+  border-collapse: collapse;
+  margin-block: 1rem;
+}
+
+th,
+td {
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid #d0d0d0;
+  text-align: left;
+}
+
+td.number,
+th.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.position-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.hint {
+  color: #4a4a4a;
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.warning {
+  color: #6b4400;
+}
+
+.error,
+.warning,
+.hint {
+  font-size: 0.95rem;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+input.amount {
+  width: 9rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+tfoot th,
+tfoot td {
+  font-weight: 700;
+  border-top: 2px solid #1a1a1a;
+}
+
+.month-picker {
+  max-width: 12rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.links {
+  display: flex;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-label {
+  margin-bottom: 0;
+  color: #4a4a4a;
+}
+
+.hero-value {
+  margin: 0;
+  font-size: 3rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+figure {
+  margin: 2rem 0;
+  max-width: 60rem;
+}
+
+figcaption {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.chart-with-table {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 48rem) {
+  .chart-with-table {
+    grid-template-columns: 1fr;
+  }
+}
+
+caption {
+  text-align: left;
+  font-weight: 600;
+}

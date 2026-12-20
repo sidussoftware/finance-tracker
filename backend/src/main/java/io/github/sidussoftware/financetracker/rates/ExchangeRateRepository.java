@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.TreeSet;
 import org.hibernate.id.uuid.UuidVersion7Strategy;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -71,6 +72,16 @@ public class ExchangeRateRepository {
         .param("since", since)
         .query(String.class)
         .list();
+  }
+
+  /**
+   * Currencies allowed for new amounts: CHF, EUR and every currency the ECB published in the last
+   * {@value #MAX_RATE_AGE_DAYS} days (spec: allowed currencies), sorted.
+   */
+  public List<String> allowedCurrencies(LocalDate today) {
+    var currencies = new TreeSet<>(List.of("CHF", "EUR"));
+    currencies.addAll(currenciesWithRateSince(today.minusDays(MAX_RATE_AGE_DAYS)));
+    return List.copyOf(currencies);
   }
 
   /**

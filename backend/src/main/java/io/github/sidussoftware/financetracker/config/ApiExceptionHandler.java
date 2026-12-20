@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -20,6 +21,38 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(AuthenticationException.class)
   ProblemDetail authenticationFailed() {
     return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Bad credentials");
+  }
+
+  @ExceptionHandler(NotFoundException.class)
+  ProblemDetail notFound() {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Non trovato.");
+  }
+
+  @ExceptionHandler(ConflictException.class)
+  ProblemDetail conflict(ConflictException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+  }
+
+  @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+  ProblemDetail staleVersion() {
+    return ProblemDetail.forStatusAndDetail(
+        HttpStatus.CONFLICT, "Il dato è stato modificato nel frattempo: ricarica la pagina.");
+  }
+
+  @ExceptionHandler(BadRequestException.class)
+  ProblemDetail badRequest(BadRequestException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+  }
+
+  @ExceptionHandler(FieldErrorsException.class)
+  ProblemDetail fieldErrors(FieldErrorsException e) {
+    var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed");
+    problem.setProperty(
+        "errors",
+        e.errors().stream()
+            .map(error -> Map.of("field", error.field(), "message", error.message()))
+            .toList());
+    return problem;
   }
 
   @Override
