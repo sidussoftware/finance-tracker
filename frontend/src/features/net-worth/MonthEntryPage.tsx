@@ -7,8 +7,7 @@ import {
   formatChf,
   formatMonth,
   formatNumber,
-  formatPercent,
-  formatSignedChf,
+  formatDelta,
   parseDecimal,
   shortMonth,
 } from "../../format";
@@ -42,13 +41,6 @@ const isMonth = (month: string | undefined): month is string =>
 
 const chf = (amount: string | null) =>
   amount === null ? "—" : formatChf(amount);
-
-function delta(amount: string | null, percent: string | null) {
-  if (amount === null) return "—";
-  return percent === null
-    ? formatSignedChf(amount)
-    : `${formatSignedChf(amount)} (${formatPercent(percent)})`;
-}
 
 function initialInputs(rows: MonthRow[]): Inputs {
   return Object.fromEntries(
@@ -238,7 +230,7 @@ function MonthForm({ month, data }: { month: string; data: MonthResponse }) {
                 )}
                 <td className="number">{chf(row.valueChf)}</td>
                 <td className="number">
-                  {delta(row.deltaChf, row.deltaPercent)}
+                  {formatDelta(row.deltaChf, row.deltaPercent)}
                 </td>
               </tr>
             ))}
@@ -250,7 +242,7 @@ function MonthForm({ month, data }: { month: string; data: MonthResponse }) {
               </th>
               <td className="number">{chf(data.totalChf)}</td>
               <td className="number">
-                {delta(data.deltaChf, data.deltaPercent)}
+                {formatDelta(data.deltaChf, data.deltaPercent)}
               </td>
             </tr>
           </tfoot>

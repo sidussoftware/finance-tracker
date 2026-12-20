@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RequireAuth } from "./features/auth/RequireAuth";
 import { MonthEntryPage } from "./features/net-worth/MonthEntryPage";
+import { NetWorthPage } from "./features/net-worth/NetWorthPage";
 import { PositionsPage } from "./features/net-worth/PositionsPage";
 
 export function App() {
@@ -13,10 +14,7 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
           <Route path="/" element={<Navigate to="/patrimonio" replace />} />
-          <Route
-            path="/patrimonio"
-            element={<ComingSoon title="Patrimonio" />}
-          />
+          <Route path="/patrimonio" element={<NetWorthPage />} />
           <Route path="/patrimonio/posizioni" element={<PositionsPage />} />
           <Route path="/patrimonio/:month" element={<MonthEntryPage />} />
           <Route path="/movimenti" element={<ComingSoon title="Movimenti" />} />

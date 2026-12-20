@@ -76,3 +76,11 @@ export function addMonths(month: string, months: number) {
   const index = year * 12 + (m - 1) + months;
   return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
 }
+
+/** "+350.00 (+2.9%)"; "—" when there is nothing to compare with. */
+export function formatDelta(amount: string | null, percent: string | null) {
+  if (amount === null) return "—";
+  return percent === null
+    ? formatSignedChf(amount)
+    : `${formatSignedChf(amount)} (${formatPercent(percent)})`;
+}

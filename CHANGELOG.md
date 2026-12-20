@@ -10,3 +10,9 @@ GitHub Release notes (see `.github/workflows/release.yml`), so write it for user
 - Login for the single owner account, with the session kept across restarts.
 - Navigation: Patrimonio, Movimenti, Report, Impostazioni (pages coming in the next releases).
 - Daily ECB exchange rates (full history since 1999) and the list of usable currencies.
+- Net worth: positions (accounts, ETFs, shares, funds, crypto, pillar 3a, pension fund, real estate, other)
+  in any currency with ECB rates.
+- Net worth: monthly values, pre-filled from the last month, converted to CHF, with the change from the
+  month before.
+- Net worth: overview with the total over time, the composition by type and the history by type, each
+  chart with a table of the same data.
