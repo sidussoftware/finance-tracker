@@ -10,7 +10,10 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("app")
 public record AppProperties(
-    @NotBlank String baseUrl, @NotBlank String frontendOrigin, @Valid @NotNull Owner owner) {
+    @NotBlank String baseUrl,
+    @NotBlank String frontendOrigin,
+    @Valid @NotNull Owner owner,
+    @Valid @NotNull Ecb ecb) {
 
   /** The single account that can log in (spec: one owner, no users table). */
   public record Owner(
@@ -21,4 +24,7 @@ public record AppProperties(
               regexp = "\\{bcrypt\\}\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}",
               message = "must be {bcrypt} plus a bcrypt hash (on the server, in single quotes)")
           String passwordHash) {}
+
+  /** ECB reference rates download; off in tests, which never touch the network. */
+  public record Ecb(boolean enabled, @NotBlank String baseUrl) {}
 }

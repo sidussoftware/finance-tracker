@@ -5,6 +5,8 @@ app:
     username: owner
     # bcrypt of "test-password"
     password-hash: "{bcrypt}$2y$10$ssOwCbkEwjofrMNexEMBZ.Xu1/W2DtOQE.oXUpU8s0DXrp45Xvfne"
+  ecb:
+    enabled: false # tests never touch the network
 server:
   servlet:
     session:
