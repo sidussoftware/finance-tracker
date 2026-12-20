@@ -1,6 +1,5 @@
 package io.github.sidussoftware.financetracker.rates;
 
-import java.sql.Date;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
@@ -28,21 +27,30 @@ public class ExchangeRateRepository {
 
   /** Inserts the rates not stored yet; existing ones are never changed. Returns rows inserted. */
   int insertMissing(List<ExchangeRate> rates) {
-    int[][] counts =
-        jdbcTemplate.batchUpdate(
-            """
-            insert into exchange_rates (id, rate_date, currency, rate) values (?, ?, ?, ?)
-            on conflict (currency, rate_date) do nothing
-            """,
-            rates,
-            BATCH_SIZE,
-            (ps, rate) -> {
-              ps.setObject(1, UuidVersion7Strategy.INSTANCE.generateUuid(null));
-              ps.setDate(2, Date.valueOf(rate.rateDate()));
-              ps.setString(3, rate.currency());
-              ps.setBigDecimal(4, rate.rate());
-            });
-    return Arrays.stream(counts).flatMapToInt(Arrays::stream).sum();
+    int inserted = 0;
+    for (int from = 0; from < rates.size(); from += BATCH_SIZE) {
+      List<Object[]> rows =
+          rates.subList(from, Math.min(from + BATCH_SIZE, rates.size())).stream()
+              .map(rate ->
+                  new Object[] {
+                    UuidVersion7Strategy.INSTANCE.generateUuid(null),
+                    rate.rateDate(),
+                    rate.currency(),
+                    rate.rate()
+                  })
+              .toList();
+      inserted +=
+          Arrays.stream(
+                  jdbcTemplate.batchUpdate(
+                      """
+                      insert into exchange_rates (id, rate_date, currency, rate)
+                      values (?, ?, ?, ?)
+                      on conflict (currency, rate_date) do nothing
+                      """,
+                      rows))
+              .sum();
+    }
+    return inserted;
   }
 
   boolean hasRatesBefore(LocalDate date) {
