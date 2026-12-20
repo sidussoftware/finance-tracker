@@ -23,13 +23,13 @@ export const usePositions = () =>
   useQuery({
     queryKey: [...netWorth, "positions"],
     // shortcut: one page of 100 (the API maximum); add paging past 100 positions.
-    queryFn: () => api<Page<Position>>("/net-worth/positions?size=100"),
+    queryFn: () => api<Page<Position>>("/positions?size=100"),
     select: (page) => page.content,
   });
 
 export const useCreatePosition = () =>
   useInvalidatingMutation((input: PositionInput) =>
-    api<Position>("/net-worth/positions", {
+    api<Position>("/positions", {
       method: "POST",
       body: JSON.stringify(input),
     }),
@@ -38,7 +38,7 @@ export const useCreatePosition = () =>
 export const useUpdatePosition = () =>
   useInvalidatingMutation(
     (p: PositionInput & Pick<Position, "id" | "archived" | "version">) =>
-      api<Position>(`/net-worth/positions/${p.id}`, {
+      api<Position>(`/positions/${p.id}`, {
         method: "PUT",
         body: JSON.stringify({
           name: p.name,
@@ -52,7 +52,7 @@ export const useUpdatePosition = () =>
 
 export const useDeletePosition = () =>
   useInvalidatingMutation((id: string) =>
-    api<void>(`/net-worth/positions/${id}`, { method: "DELETE" }),
+    api<void>(`/positions/${id}`, { method: "DELETE" }),
   );
 
 export const useMonth = (month: string | null) =>

@@ -89,7 +89,12 @@ export function TotalChart({ months }: { months: SummaryMonth[] }) {
         >
           <CartesianGrid stroke={GRID} vertical={false} />
           <XAxis dataKey="month" tickFormatter={monthTick} {...axisProps} />
-          <YAxis tickFormatter={amountTick} width={72} {...axisProps} />
+          <YAxis
+            tickFormatter={amountTick}
+            width={72}
+            domain={["auto", "auto"]}
+            {...axisProps}
+          />
           <Tooltip
             formatter={tooltipChf}
             labelFormatter={(m) => formatMonth(String(m))}
@@ -255,6 +260,7 @@ export function ByTypeChart({ months }: { months: SummaryMonth[] }) {
             labelFormatter={(m) => formatMonth(String(m))}
           />
           <Legend
+            itemSorter={null}
             formatter={(type: string) => (
               <span style={{ color: INK }}>
                 {TYPE_LABELS[type as PositionType]}

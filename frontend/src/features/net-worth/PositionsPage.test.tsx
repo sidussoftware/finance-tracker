@@ -52,8 +52,7 @@ function server(write: (url: string, init: RequestInit) => Response) {
 const positionGets = () =>
   fetchMock.mock.calls.filter(
     ([url, init]) =>
-      url.startsWith("/api/v1/net-worth/positions") &&
-      (init?.method ?? "GET") === "GET",
+      url.startsWith("/api/v1/positions") && (init?.method ?? "GET") === "GET",
   ).length;
 
 async function createApple() {
@@ -103,7 +102,7 @@ describe("PositionsPage", () => {
     const post = fetchMock.mock.calls.find(
       ([, init]) => init?.method === "POST",
     )!;
-    expect(post[0]).toBe("/api/v1/net-worth/positions");
+    expect(post[0]).toBe("/api/v1/positions");
     expect(JSON.parse(post[1].body)).toEqual({
       name: "Apple",
       type: "AZIONI",
