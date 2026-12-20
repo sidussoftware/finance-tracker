@@ -56,6 +56,9 @@ app:
   owner:
     username: ${APP_OWNER_USERNAME:}
     password-hash: ${APP_OWNER_PASSWORD_HASH:}
+  ecb:
+    enabled: true
+    base-url: https://www.ecb.europa.eu/stats/eurofxref
 
 ---
 spring:
