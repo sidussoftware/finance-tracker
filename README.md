@@ -150,7 +150,60 @@ Checklist, in order (the owner; Claude never touches the servers):
 
 ## Backup & restore
 
-Not set up yet: step 4 of the design, before any real data (project-standards 01).
+- **What**: the production database, every night (`pg_dump` through the `db` container). No files: the app stores
+  none. Staging has no backups (synthetic data).
+- **Where**: Swiss Backup (Infomaniak, S3), restic repository `my-backups/finance-tracker`, encrypted with the restic
+  password (in Bitwarden and in `/etc/backup/finance-tracker.restic-password`).
+- **Retention**: 7 daily, 4 weekly, 12 monthly snapshots (12 months, [privacy](docs/privacy.md)).
+- **Monitoring**: `journalctl -t finance-tracker-backup --since yesterday` (as opsadmin) ends with `Backup OK`;
+  optionally a healthchecks.io ping (`BACKUP_HEALTHCHECK_URL`).
+
+Last restore test: <date, on the server> · RTO: <minutes> (local drill of this runbook: 2026-12-20)
+
+### Setup
+
+Follow [01 → Once per app](https://github.com/LuuckA21/project-standards/blob/main/01-backup.md#once-per-app) with
+these values:
+
+- `/etc/backup/finance-tracker.env` from [`deploy/backup.env.example`](deploy/backup.env.example) (`chmod 600`),
+  the restic password in `/etc/backup/finance-tracker.restic-password`.
+- `restic init`, then `backup.sh` from project-standards `templates/server/` into `/srv/apps/finance-tracker/`.
+- First backup by hand: `/srv/apps/finance-tracker/backup.sh /etc/backup/finance-tracker.env` → last line
+  `Backup OK`; `restic snapshots` shows one snapshot with tag `db`.
+- `/etc/cron.d/finance-tracker-backup` (ten minutes after Kutt's 03:17 / 04:43):
+
+  ```cron
+  27 3 * * *  appsvc  /srv/apps/finance-tracker/backup.sh /etc/backup/finance-tracker.env 2>&1 | systemd-cat -t finance-tracker-backup
+  53 4 * * 0  appsvc  bash -c 'set -a; . /etc/backup/finance-tracker.env; restic check --read-data-subset=5\%' 2>&1 | systemd-cat -t finance-tracker-backup
+  ```
+
+- Restore once with the runbook below, and write the date and the measured RTO above.
+
+### Restore runbook
+
+On the app server as `appsvc`. Into a scratch database first, never straight over production:
+
+```bash
+set -a; . /etc/backup/finance-tracker.env; set +a
+cd /srv/apps/finance-tracker
+restic snapshots                       # pick a snapshot, or use "latest"
+
+docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" finance_restore'
+restic dump latest /postgres.sql --tag db \
+  | docker compose exec -T db sh -c 'psql -q -U "$POSTGRES_USER" -v ON_ERROR_STOP=1 finance_restore'
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" finance_restore -c "select count(*) from positions;"'
+```
+
+The count must match what the app shows. Then, to restore for real:
+
+```bash
+docker compose stop app
+docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+restic dump latest /postgres.sql --tag db \
+  | docker compose exec -T db sh -c 'psql -q -U "$POSTGRES_USER" -v ON_ERROR_STOP=1 "$POSTGRES_DB"'
+docker compose start app
+docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" finance_restore'
+```
 
 ## Standards
 
