@@ -62,13 +62,24 @@ export const useMonth = (month: string | null) =>
     enabled: month !== null,
   });
 
-export const useSaveMonth = (month: string) =>
-  useInvalidatingMutation((values: MonthValue[]) =>
-    api<MonthResponse>(`/net-worth/months/${month}`, {
-      method: "PUT",
-      body: JSON.stringify({ values }),
-    }),
-  );
+export function useSaveMonth(month: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (values: MonthValue[]) =>
+      api<MonthResponse>(`/net-worth/months/${month}`, {
+        method: "PUT",
+        body: JSON.stringify({ values }),
+      }),
+    onSuccess: (saved) => {
+      // The response is the month as now stored: show it without a refetch.
+      queryClient.setQueryData([...netWorth, "months", month], saved);
+      return queryClient.invalidateQueries({
+        queryKey: netWorth,
+        predicate: (query) => query.queryKey[2] !== month,
+      });
+    },
+  });
+}
 
 export const useSummary = () =>
   useQuery({

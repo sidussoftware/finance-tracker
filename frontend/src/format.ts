@@ -69,3 +69,10 @@ export function parseDecimal(text: string): string | null | "invalid" {
   if (plain === "") return null;
   return /^-?\d+(\.\d+)?$/.test(plain) ? plain : "invalid";
 }
+
+/** "2026-01" + (−1) → "2025-12". */
+export function addMonths(month: string, months: number) {
+  const [year, m] = month.split("-").map(Number);
+  const index = year * 12 + (m - 1) + months;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+}

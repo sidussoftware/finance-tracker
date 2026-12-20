@@ -3,6 +3,7 @@ import { ComingSoon } from "./components/ComingSoon";
 import { Layout } from "./components/Layout";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RequireAuth } from "./features/auth/RequireAuth";
+import { MonthEntryPage } from "./features/net-worth/MonthEntryPage";
 import { PositionsPage } from "./features/net-worth/PositionsPage";
 
 export function App() {
@@ -17,6 +18,7 @@ export function App() {
             element={<ComingSoon title="Patrimonio" />}
           />
           <Route path="/patrimonio/posizioni" element={<PositionsPage />} />
+          <Route path="/patrimonio/:month" element={<MonthEntryPage />} />
           <Route path="/movimenti" element={<ComingSoon title="Movimenti" />} />
           <Route
             path="/movimenti/report"
