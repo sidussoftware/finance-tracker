@@ -116,10 +116,14 @@ Checklist, in order (the owner; Claude never touches the servers):
   ```
 
   Expected: some `429` (the others `403`: no CSRF token). Reloading the app many times never gives a `429`.
-- [ ] Nginx Proxy Manager: proxy host `staging.finance.example.ch` → `http://10.0.0.3:8085`, same settings, with an
-  Access List (basic auth) under *Details*.
-- [ ] Backups: [Backup & restore → Setup](#setup), including the first restore test on the server.
+- [ ] Nginx Proxy Manager: proxy host `staging.finance.example.ch` → `http://10.0.0.3:8085`, same settings but **no**
+  *Advanced* snippet, with an Access List (basic auth) under *Details*. (A `location` in *Advanced* would not inherit
+  the Access List, so the staging login would be public.)
+- [ ] Backups, before the first release: [Backup & restore → Setup](#setup), first part (env, `restic init`,
+  `backup.sh`, healthchecks.io check).
 - [ ] First release (see below); check the site, log in, reload: still logged in.
+- [ ] Right after the first release, before entering real data: [Setup](#setup), second part (first backup by
+  hand, cron, restore test); write the date and RTO in [Backup & restore](#backup--restore).
 - [ ] Staging: *Actions → Deploy → staging* once; deploy a deliberately broken image there once to see the automatic
   rollback.
 - [ ] Uptime check on `https://finance.example.ch/actuator/health`; this app in project-standards `apps/README.md`
@@ -155,8 +159,8 @@ Checklist, in order (the owner; Claude never touches the servers):
 - **Where**: Swiss Backup (Infomaniak, S3), restic repository `my-backups/finance-tracker`, encrypted with the restic
   password (in Bitwarden and in `/etc/backup/finance-tracker.restic-password`).
 - **Retention**: 7 daily, 4 weekly, 12 monthly snapshots (12 months, [privacy](docs/privacy.md)).
-- **Monitoring**: `journalctl -t finance-tracker-backup --since yesterday` (as opsadmin) ends with `Backup OK`;
-  optionally a healthchecks.io ping (`BACKUP_HEALTHCHECK_URL`).
+- **Monitoring**: a healthchecks.io check (`BACKUP_HEALTHCHECK_URL`) alerts when a backup fails or doesn't run;
+  details in `journalctl -t finance-tracker-backup --since yesterday` (as opsadmin), which ends with `Backup OK`.
 
 Last restore test: <date, on the server> · RTO: <minutes> (local drill of this runbook: 2026-12-20)
 
@@ -165,9 +169,15 @@ Last restore test: <date, on the server> · RTO: <minutes> (local drill of this 
 Follow [01 → Once per app](https://github.com/LuuckA21/project-standards/blob/main/01-backup.md#once-per-app) with
 these values:
 
+Before the first release:
+
 - `/etc/backup/finance-tracker.env` from [`deploy/backup.env.example`](deploy/backup.env.example) (`chmod 600`),
   the restic password in `/etc/backup/finance-tracker.restic-password`.
 - `restic init`, then `backup.sh` from project-standards `templates/server/` into `/srv/apps/finance-tracker/`.
+- A healthchecks.io check (daily, grace 1 hour); its ping URL in `BACKUP_HEALTHCHECK_URL`.
+
+Right after the first release (the `db` container must be running), before entering real data:
+
 - First backup by hand: `/srv/apps/finance-tracker/backup.sh /etc/backup/finance-tracker.env` → last line
   `Backup OK`; `restic snapshots` shows one snapshot with tag `db`.
 - `/etc/cron.d/finance-tracker-backup` (ten minutes after Kutt's 03:17 / 04:43):
@@ -177,14 +187,15 @@ these values:
   53 4 * * 0  appsvc  bash -c 'set -a; . /etc/backup/finance-tracker.env; restic check --read-data-subset=5\%' 2>&1 | systemd-cat -t finance-tracker-backup
   ```
 
-- Restore once with the runbook below, and write the date and the measured RTO above.
+- Restore once with the runbook below (scratch copy, then *Test only*), and write the date and the measured RTO above.
 
 ### Restore runbook
 
-On the app server as `appsvc`. Into a scratch database first, never straight over production:
+On the app server as `appsvc`. Always into a scratch database first, never straight over production:
 
 ```bash
 set -a; . /etc/backup/finance-tracker.env; set +a
+set -o pipefail                        # a failed download must fail the restore, not look like success
 cd /srv/apps/finance-tracker
 restic snapshots                       # pick a snapshot, or use "latest"
 
@@ -194,16 +205,28 @@ restic dump latest /postgres.sql --tag db \
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" finance_restore -c "select count(*) from positions;"'
 ```
 
-The count must match what the app shows. Then, to restore for real:
+If any command printed an error, stop here: production is untouched. Drop the scratch copy (below) before trying
+again. Otherwise the count must match what the app shows.
+
+**Test only** (the monthly restore test): drop the scratch copy, it holds real data.
+
+```bash
+docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" finance_restore'
+```
+
+**Restore for real**: put the checked scratch copy in place of production, and keep production as
+`finance_before_restore` to compare what changed since the backup (05 → Incidents):
 
 ```bash
 docker compose stop app
-docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
-restic dump latest /postgres.sql --tag db \
-  | docker compose exec -T db sh -c 'psql -q -U "$POSTGRES_USER" -v ON_ERROR_STOP=1 "$POSTGRES_DB"'
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 \
+  -c "ALTER DATABASE $POSTGRES_DB RENAME TO finance_before_restore" \
+  -c "ALTER DATABASE finance_restore RENAME TO $POSTGRES_DB"'
 docker compose start app
-docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" finance_restore'
 ```
+
+Check the app. Only when nothing more is needed from it, drop the old copy:
+`docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" finance_before_restore'`.
 
 ## Standards
 
