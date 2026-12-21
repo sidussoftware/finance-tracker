@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { TableScroll } from "../../components/TableScroll";
 import {
   Area,
   AreaChart,
@@ -120,31 +121,33 @@ export function TotalChart({ months }: { months: SummaryMonth[] }) {
       </Chart>
       <details>
         <summary>Tabella</summary>
-        <table>
-          <caption className="visually-hidden">Totale nel tempo</caption>
-          <thead>
-            <tr>
-              <th scope="col">Mese</th>
-              <th scope="col" className="number">
-                Totale CHF
-              </th>
-              <th scope="col" className="number">
-                Δ
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {months.map((m) => (
-              <tr key={m.month}>
-                <th scope="row">{formatMonth(m.month)}</th>
-                <td className="number">{formatChf(m.totalChf)}</td>
-                <td className="number">
-                  {formatDelta(m.deltaChf, m.deltaPercent)}
-                </td>
+        <TableScroll label="Totale nel tempo">
+          <table>
+            <caption className="visually-hidden">Totale nel tempo</caption>
+            <thead>
+              <tr>
+                <th scope="col">Mese</th>
+                <th scope="col" className="number">
+                  Totale CHF
+                </th>
+                <th scope="col" className="number">
+                  Δ
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {months.map((m) => (
+                <tr key={m.month}>
+                  <th scope="row">{formatMonth(m.month)}</th>
+                  <td className="number">{formatChf(m.totalChf)}</td>
+                  <td className="number">
+                    {formatDelta(m.deltaChf, m.deltaPercent)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       </details>
     </figure>
   );
@@ -331,7 +334,7 @@ export function ByTypeChart({ months }: { months: SummaryMonth[] }) {
       </Chart>
       <details>
         <summary>Tabella</summary>
-        <div className="table-scroll">
+        <TableScroll label="Per tipo nel tempo">
           <table>
             <caption className="visually-hidden">Per tipo nel tempo</caption>
             <thead>
@@ -360,7 +363,7 @@ export function ByTypeChart({ months }: { months: SummaryMonth[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </details>
     </figure>
   );

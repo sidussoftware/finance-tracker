@@ -232,68 +232,72 @@ export function PositionsPage() {
       ) : positions.data.length === 0 ? (
         <p>Nessuna posizione.</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Nome</th>
-              <th scope="col">Tipo</th>
-              <th scope="col">Valuta</th>
-              <th scope="col">Stato</th>
-              <th scope="col">Azioni</th>
-            </tr>
-          </thead>
-          <tbody>
-            {positions.data.map((position) =>
-              editing === position.id ? (
-                <tr key={position.id}>
-                  <td colSpan={5}>
-                    <EditPosition
-                      position={position}
-                      onDone={() => setEditing(null)}
-                    />
-                  </td>
-                </tr>
-              ) : (
-                <tr key={position.id}>
-                  <td>{position.name}</td>
-                  <td>{TYPE_LABELS[position.type]}</td>
-                  <td>{position.currency}</td>
-                  <td>{position.archived ? "Archiviata" : "Attiva"}</td>
-                  <td className="actions">
-                    <button
-                      type="button"
-                      aria-label={`Modifica ${position.name}`}
-                      onClick={() => setEditing(position.id)}
-                    >
-                      Modifica
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`${position.archived ? "Ripristina" : "Archivia"} ${position.name}`}
-                      disabled={archive.isPending}
-                      onClick={() =>
-                        archive.mutate({
-                          ...position,
-                          archived: !position.archived,
-                        })
-                      }
-                    >
-                      {position.archived ? "Ripristina" : "Archivia"}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Elimina ${position.name}`}
-                      disabled={remove.isPending}
-                      onClick={() => onDelete(position)}
-                    >
-                      Elimina
-                    </button>
-                  </td>
-                </tr>
-              ),
-            )}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Nome</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Valuta</th>
+                <th scope="col">Stato</th>
+                <th scope="col">Azioni</th>
+              </tr>
+            </thead>
+            <tbody>
+              {positions.data.map((position) =>
+                editing === position.id ? (
+                  <tr key={position.id}>
+                    <td colSpan={5}>
+                      <EditPosition
+                        position={position}
+                        onDone={() => setEditing(null)}
+                      />
+                    </td>
+                  </tr>
+                ) : (
+                  <tr key={position.id}>
+                    <td>{position.name}</td>
+                    <td>{TYPE_LABELS[position.type]}</td>
+                    <td>{position.currency}</td>
+                    <td>{position.archived ? "Archiviata" : "Attiva"}</td>
+                    <td>
+                      <div className="actions">
+                        <button
+                          type="button"
+                          aria-label={`Modifica ${position.name}`}
+                          onClick={() => setEditing(position.id)}
+                        >
+                          Modifica
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`${position.archived ? "Ripristina" : "Archivia"} ${position.name}`}
+                          disabled={archive.isPending}
+                          onClick={() =>
+                            archive.mutate({
+                              ...position,
+                              archived: !position.archived,
+                            })
+                          }
+                        >
+                          {position.archived ? "Ripristina" : "Archivia"}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Elimina ${position.name}`}
+                          disabled={remove.isPending}
+                          onClick={() => onDelete(position)}
+                        >
+                          Elimina
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ),
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
       <NewPosition />
     </>

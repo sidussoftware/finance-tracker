@@ -9,6 +9,7 @@ import {
   formatNumber,
   shortMonth,
 } from "../../format";
+import { TableScroll } from "../../components/TableScroll";
 import { RatesAsOf } from "../currencies/RatesAsOf";
 import { useMonth, useSummary } from "./api";
 import { ByTypeChart, CompositionChart, TotalChart } from "./NetWorthCharts";
@@ -25,7 +26,7 @@ function Positions({ month }: { month: string }) {
       </p>
     );
   return (
-    <div className="table-scroll">
+    <TableScroll label={caption}>
       <table>
         <caption>{caption}</caption>
         <thead>
@@ -63,7 +64,7 @@ function Positions({ month }: { month: string }) {
             ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 
