@@ -1,0 +1,48 @@
+# /srv/apps/finance-tracker/docker-compose.yml (prod) · /srv/apps/finance-tracker-staging/docker-compose.yml (staging, own .env).
+# Runs under rootless Docker as appsvc. Based on project-standards templates/server; see README → Server setup.
+services:
+  app:
+    image: ghcr.io/sidussoftware/finance-tracker:${APP_TAG:?APP_TAG missing in .env (written by deploy.sh)}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      DATABASE_USER: ${POSTGRES_USER}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      # Private network IP only: Nginx on the proxy server can reach it, the internet cannot.
+      # No default port: a forgotten APP_PORT must fail, not collide with another app on the server.
+      - "${PRIVATE_IP:?}:${APP_PORT:?}:8080"
+    # No uploads volume: the app stores no files.
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" } # without this, logs fill the disk
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *logging
+    # No ports: the DB is reachable only from the app container. Backups use `docker compose exec`.
+
+volumes:
+  db-data:
