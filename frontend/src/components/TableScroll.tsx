@@ -10,7 +10,7 @@ export function TableScroll({
 }) {
   return (
     <section
-      className="table-scroll"
+      className="overflow-x-auto"
       aria-label={label}
       // Focusable so the keyboard can scroll it: the tables inside have no controls (axe scrollable-region-focusable).
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
