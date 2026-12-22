@@ -88,6 +88,11 @@
 }
 
 @layer base {
+  /* What gets the focus never scrolls under the sticky header of the phone layout. */
+  html {
+    scroll-padding-top: 4rem;
+  }
+
   body {
     background: var(--page);
     color: var(--ink);

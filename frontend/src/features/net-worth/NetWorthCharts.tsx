@@ -174,7 +174,7 @@ export function CompositionChart({ month }: { month: SummaryMonth }) {
   return (
     <figure>
       <figcaption className="mb-3 text-sm font-semibold">{name}</figcaption>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div aria-hidden="true">
           <ResponsiveContainer
             width="100%"
@@ -217,29 +217,31 @@ export function CompositionChart({ month }: { month: SummaryMonth }) {
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <table className="data-table">
-          <caption className="sr-only">{name}</caption>
-          <thead>
-            <tr>
-              <th scope="col">Tipo</th>
-              <th scope="col" className="number">
-                CHF
-              </th>
-              <th scope="col" className="number">
-                Quota
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((d) => (
-              <tr key={d.label}>
-                <th scope="row">{d.label}</th>
-                <td className="number">{formatChf(d.totalChf)}</td>
-                <td className="number">{d.share}</td>
+        <TableScroll label={name}>
+          <table className="data-table">
+            <caption className="sr-only">{name}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Tipo</th>
+                <th scope="col" className="number">
+                  CHF
+                </th>
+                <th scope="col" className="number">
+                  Quota
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.map((d) => (
+                <tr key={d.label}>
+                  <th scope="row">{d.label}</th>
+                  <td className="number">{formatChf(d.totalChf)}</td>
+                  <td className="number">{d.share}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       </div>
     </figure>
   );

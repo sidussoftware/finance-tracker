@@ -147,6 +147,7 @@ describe("NetWorthPage", () => {
     renderPage();
     await screen.findByRole("table", { name: "Posizioni, Novembre 2026" });
     for (const name of [
+      "Composizione per tipo, Novembre 2026",
       "Posizioni, Novembre 2026",
       "Totale nel tempo",
       "Per tipo nel tempo",

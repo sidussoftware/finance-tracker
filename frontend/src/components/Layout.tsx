@@ -125,7 +125,7 @@ export function Layout() {
         </div>
       </div>
 
-      {/* Phone. The menu is in the flow, not over the page, so it never hides what has the focus. */}
+      {/* Phone. The menu lies over the page and closes when the focus moves there, so it never hides it. */}
       <header
         className="sticky top-0 z-20 border-b border-line bg-surface lg:hidden"
         onBlur={(e) => {
@@ -151,7 +151,7 @@ export function Layout() {
           </button>
         </div>
         {open && (
-          <div className="flex max-h-[calc(100dvh-3.5rem)] flex-col gap-3 overflow-y-auto p-3 pt-0">
+          <div className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-3.5rem)] flex-col gap-3 overflow-y-auto border-b border-line bg-surface p-3">
             {menu}
           </div>
         )}
