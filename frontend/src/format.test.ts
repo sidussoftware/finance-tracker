@@ -6,6 +6,7 @@ import {
   formatMonth,
   formatNumber,
   formatPercent,
+  formatSignedAmount,
   formatSignedChf,
   parseDecimal,
   shortMonth,
@@ -28,6 +29,12 @@ describe("format", () => {
     expect(formatSignedChf("350")).toBe("+350.00");
     expect(formatSignedChf("-35")).toBe("\u221235.00");
     expect(formatSignedChf("0")).toBe("0.00");
+  });
+
+  it("signs a transaction's amount by its type, with 2 to 4 decimals", () => {
+    expect(formatSignedAmount("45.90", "EXPENSE")).toBe("\u221245.90");
+    expect(formatSignedAmount("45.90", "INCOME")).toBe("+45.90");
+    expect(formatSignedAmount("0.1234", "EXPENSE")).toBe("\u22120.1234");
   });
 
   it("formats percentages with a sign and one decimal", () => {

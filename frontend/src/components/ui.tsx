@@ -150,7 +150,9 @@ export function Modal({
   function show(dialog: HTMLDialogElement) {
     dialog.showModal();
     // The browser would start from the close button.
-    dialog.querySelector<HTMLElement>("input, select")?.focus();
+    dialog
+      .querySelector<HTMLElement>("input:not([type=radio]), :checked, select")
+      ?.focus();
   }
 
   useEffect(() => {

@@ -14,7 +14,7 @@ import {
   Modal,
   PageHeader,
 } from "../../components/ui";
-import { useCurrencies } from "../currencies/useCurrencies";
+import { useCurrencyOptions } from "../currencies/useCurrencies";
 import {
   useCreatePosition,
   useDeletePosition,
@@ -43,10 +43,7 @@ type FormProps = {
 function PositionForm(props: FormProps) {
   const { label, initial, locked, error } = props;
   const [input, setInput] = useState(initial);
-  const currencies = useCurrencies().data?.currencies ?? [];
-  const options = currencies.includes(input.currency)
-    ? currencies
-    : [input.currency, ...currencies];
+  const options = useCurrencyOptions(input.currency);
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();

@@ -35,10 +35,10 @@ export type Transaction = {
   version: number;
 };
 
-/** `tags` are names: the server creates the unknown ones. */
+/** `tags` are names: the server creates the unknown ones. What is null, it asks for. */
 export type TransactionInput = {
-  bookingDate: string;
-  amount: string;
+  bookingDate: string | null;
+  amount: string | null;
   currency: string;
   categoryId: string | null;
   tags: string[];

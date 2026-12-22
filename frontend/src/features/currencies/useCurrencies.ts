@@ -8,3 +8,9 @@ export const useCurrencies = () =>
     queryKey: ["currencies"],
     queryFn: () => api<Currencies>("/currencies"),
   });
+
+/** The currencies to choose from; `current` stays even when the ECB no longer publishes it. */
+export function useCurrencyOptions(current: string) {
+  const currencies = useCurrencies().data?.currencies ?? [];
+  return currencies.includes(current) ? currencies : [current, ...currencies];
+}

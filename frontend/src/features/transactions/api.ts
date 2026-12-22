@@ -1,6 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { allPages, api } from "../../api/client";
-import type { Category, Tag, TransactionType } from "./types";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { allPages, api, type Page } from "../../api/client";
+import type {
+  Category,
+  Tag,
+  Transaction,
+  TransactionFilter,
+  TransactionInput,
+  TransactionType,
+} from "./types";
 
 const transactions = ["transactions"] as const;
 
@@ -51,4 +63,30 @@ export const useSaveTag = () =>
 export const useDeleteTag = () =>
   useInvalidatingMutation((id: string) =>
     api<void>(`/tags/${id}`, { method: "DELETE" }),
+  );
+
+/** From after to: the server would refuse it, so nothing is asked. */
+export const isInverted = ({ from, to }: { from?: string; to?: string }) =>
+  !!from && !!to && from > to;
+
+export const useTransactions = (filter: TransactionFilter, page: number) =>
+  useQuery({
+    queryKey: [...transactions, "list", filter, page],
+    queryFn: () =>
+      api<Page<Transaction>>(
+        `/transactions?${new URLSearchParams({ ...filter, page: String(page) })}`,
+      ),
+    enabled: !isInverted(filter),
+    placeholderData: keepPreviousData,
+  });
+
+export const useSaveTransaction = () =>
+  useInvalidatingMutation(
+    ({ id, ...body }: TransactionInput & { id?: string; version?: number }) =>
+      save<Transaction>("/transactions", id, body),
+  );
+
+export const useDeleteTransaction = () =>
+  useInvalidatingMutation((id: string) =>
+    api<void>(`/transactions/${id}`, { method: "DELETE" }),
   );
