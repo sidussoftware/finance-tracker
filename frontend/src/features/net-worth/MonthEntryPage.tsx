@@ -11,6 +11,15 @@ import {
   parseDecimal,
   shortMonth,
 } from "../../format";
+import {
+  Button,
+  ButtonLink,
+  Card,
+  EmptyState,
+  ErrorAlert,
+  Loading,
+  PageHeader,
+} from "../../components/ui";
 import { RatesAsOf } from "../currencies/RatesAsOf";
 import { useMonth, useSaveMonth } from "./api";
 import {
@@ -139,7 +148,7 @@ function MonthForm({ month, data }: { month: string; data: MonthResponse }) {
     return (
       <>
         <input
-          className="amount"
+          className="input w-36 text-right tabular-nums"
           inputMode="decimal"
           aria-label={`${LABELS[field]} ${row.name}`}
           aria-invalid={
@@ -150,7 +159,7 @@ function MonthForm({ month, data }: { month: string; data: MonthResponse }) {
           onChange={(e) => change(row.positionId, field, e.target.value)}
         />
         {errors[key] && (
-          <p id={`${key}-error`} className="error">
+          <p id={`${key}-error`} className="mt-1 text-xs text-bad">
             {errors[key]}
           </p>
         )}
@@ -169,22 +178,28 @@ function MonthForm({ month, data }: { month: string; data: MonthResponse }) {
 
   if (data.rows.length === 0)
     return (
-      <p>
+      <EmptyState>
         Nessuna posizione attiva.{" "}
-        <Link to="/patrimonio/posizioni">Aggiungi una posizione</Link>
-      </p>
+        <Link to="/patrimonio/posizioni" className="text-accent underline">
+          Aggiungi una posizione
+        </Link>
+      </EmptyState>
     );
 
   return (
-    <form onSubmit={onSubmit} aria-label={`Valori di ${formatMonth(month)}`}>
+    <form
+      onSubmit={onSubmit}
+      aria-label={`Valori di ${formatMonth(month)}`}
+      className="flex flex-col gap-4"
+    >
       {data.prefilled && data.prefilledFrom && (
-        <p className="hint">
+        <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm">
           Valori copiati da {formatMonth(data.prefilledFrom)}, aggiornali e
           salva
         </p>
       )}
-      <div className="table-scroll">
-        <table>
+      <div className="overflow-x-auto">
+        <table className="data-table">
           <thead>
             <tr>
               <th scope="col">Posizione</th>
@@ -208,9 +223,17 @@ function MonthForm({ month, data }: { month: string; data: MonthResponse }) {
               <tr key={row.positionId}>
                 <th scope="row">
                   {row.name}
-                  {row.archived && <span className="hint"> (archiviata)</span>}
+                  {row.archived && (
+                    <span className="font-normal text-muted">
+                      {" "}
+                      (archiviata)
+                    </span>
+                  )}
                   {errors[row.positionId] && (
-                    <p id={`${row.positionId}-error`} className="error">
+                    <p
+                      id={`${row.positionId}-error`}
+                      className="mt-1 text-xs font-normal text-bad"
+                    >
                       {errors[row.positionId]}
                     </p>
                   )}
@@ -250,18 +273,20 @@ function MonthForm({ month, data }: { month: string; data: MonthResponse }) {
           </tfoot>
         </table>
       </div>
-      <p className="hint">Il delta include l'effetto del cambio.</p>
+      <p className="text-xs text-muted">
+        Il delta include l'effetto del cambio.
+      </p>
       <RatesAsOf />
       {(failure || Object.keys(errors).length > 0) && (
-        <p role="alert" className="error">
-          {failure ?? "Correggi i campi evidenziati."}
-        </p>
+        <ErrorAlert>{failure ?? "Correggi i campi evidenziati."}</ErrorAlert>
       )}
-      <div className="actions">
-        <button type="submit" disabled={save.isPending}>
+      <div className="flex items-center gap-3">
+        <Button type="submit" variant="primary" disabled={save.isPending}>
           Salva
-        </button>
-        <output>{save.isSuccess ? "Mese salvato." : ""}</output>
+        </Button>
+        <output className="text-sm text-good">
+          {save.isSuccess ? "Mese salvato." : ""}
+        </output>
       </div>
     </form>
   );
@@ -276,60 +301,68 @@ export function MonthEntryPage() {
   if (!valid)
     return (
       <>
-        <h1>Patrimonio</h1>
-        <p role="alert" className="error">
-          Mese non valido.
-        </p>
-        <Link to={`/patrimonio/${currentMonth()}`}>Vai al mese corrente</Link>
+        <PageHeader title="Patrimonio" />
+        <div className="flex flex-col items-start gap-4">
+          <ErrorAlert>Mese non valido.</ErrorAlert>
+          <ButtonLink to={`/patrimonio/${currentMonth()}`}>
+            Vai al mese corrente
+          </ButtonLink>
+        </div>
       </>
     );
 
   return (
     <>
-      <h1>Patrimonio — {formatMonth(month)}</h1>
-      <div className="field month-picker">
-        <label htmlFor="month">Mese</label>
-        {/* Uncontrolled: partial input while typing must not be reverted. */}
-        <input
-          key={month}
-          id="month"
-          type="month"
-          min="1999-01"
-          max={currentMonth()}
-          defaultValue={month}
-          onChange={(e) =>
-            isMonth(e.target.value) && navigate(`/patrimonio/${e.target.value}`)
-          }
-        />
-      </div>
-      <ul className="links">
-        {month > "1999-01" && (
-          <li>
-            <Link to={`/patrimonio/${addMonths(month, -1)}`}>
-              Mese precedente
-            </Link>
-          </li>
+      <PageHeader
+        title={`Patrimonio — ${formatMonth(month)}`}
+        actions={
+          <>
+            {month > "1999-01" && (
+              <ButtonLink to={`/patrimonio/${addMonths(month, -1)}`}>
+                Mese precedente
+              </ButtonLink>
+            )}
+            {month < currentMonth() && (
+              <ButtonLink to={`/patrimonio/${addMonths(month, 1)}`}>
+                Mese successivo
+              </ButtonLink>
+            )}
+            <div className="flex items-center gap-2">
+              <label htmlFor="month" className="text-xs font-medium text-ink-2">
+                Mese
+              </label>
+              {/* Uncontrolled: partial input while typing must not be reverted. */}
+              <input
+                key={month}
+                id="month"
+                className="input"
+                type="month"
+                min="1999-01"
+                max={currentMonth()}
+                defaultValue={month}
+                onChange={(e) =>
+                  isMonth(e.target.value) &&
+                  navigate(`/patrimonio/${e.target.value}`)
+                }
+              />
+            </div>
+          </>
+        }
+      />
+      <Card>
+        {query.isPending ? (
+          <Loading />
+        ) : query.isError ? (
+          <ErrorAlert>
+            {query.error instanceof ApiError && query.error.status < 500
+              ? query.error.detail
+              : "Impossibile caricare il mese."}
+          </ErrorAlert>
+        ) : (
+          // A new month starts a new form with its own inputs.
+          <MonthForm key={month} month={month} data={query.data} />
         )}
-        {month < currentMonth() && (
-          <li>
-            <Link to={`/patrimonio/${addMonths(month, 1)}`}>
-              Mese successivo
-            </Link>
-          </li>
-        )}
-      </ul>
-      {query.isPending ? (
-        <p>Caricamento…</p>
-      ) : query.isError ? (
-        <p role="alert" className="error">
-          {query.error instanceof ApiError && query.error.status < 500
-            ? query.error.detail
-            : "Impossibile caricare il mese."}
-        </p>
-      ) : (
-        // A new month starts a new form with its own inputs.
-        <MonthForm key={month} month={month} data={query.data} />
-      )}
+      </Card>
     </>
   );
 }

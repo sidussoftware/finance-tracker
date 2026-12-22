@@ -113,7 +113,7 @@ export function NetWorthPage() {
                 <p className="text-sm font-medium text-ink-2">
                   Totale {formatMonth(latest.month)} (CHF)
                 </p>
-                <p className="mt-1 text-4xl font-semibold tracking-tight sm:text-5xl">
+                <p className="mt-1 text-4xl font-semibold tracking-tight wrap-anywhere sm:text-5xl">
                   {formatChf(latest.totalChf)}
                 </p>
                 {latest.deltaChf !== null && (
