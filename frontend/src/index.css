@@ -11,15 +11,19 @@ body {
 
 header nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
   padding: 0.75rem 1.5rem;
   border-bottom: 1px solid #d0d0d0;
 }
 
 header ul {
+  /* basis 0: the links wrap among themselves and "Esci" stays on the first row */
+  flex: 1 1 0;
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -100,6 +104,11 @@ th.number {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* In a table row the buttons stay on one line; the table scrolls sideways instead of growing tall rows. */
+td .actions {
+  flex-wrap: nowrap;
 }
 
 .position-form {

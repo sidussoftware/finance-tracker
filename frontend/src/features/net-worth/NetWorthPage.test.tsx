@@ -142,6 +142,23 @@ describe("NetWorthPage", () => {
     expect(await within(october).findByText("12’050.00")).toBeInTheDocument();
   });
 
+  it("lets the keyboard scroll the tables on narrow screens", async () => {
+    server(summary);
+    renderPage();
+    await screen.findByRole("table", { name: "Posizioni, Novembre 2026" });
+    for (const name of [
+      "Posizioni, Novembre 2026",
+      "Totale nel tempo",
+      "Per tipo nel tempo",
+    ]) {
+      const region = screen.getByRole("region", { name, hidden: true });
+      expect(region).toHaveAttribute("tabindex", "0");
+      expect(
+        within(region).getByRole("table", { name, hidden: true }),
+      ).toBeInTheDocument();
+    }
+  });
+
   it("keeps the charts out of the tab order", async () => {
     server(summary);
     const { container } = renderPage();
