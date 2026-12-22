@@ -1,8 +1,10 @@
+import { PageHeader } from "./ui";
+
 export function ComingSoon({ title }: { title: string }) {
   return (
     <>
-      <h1>{title}</h1>
-      <p>In arrivo.</p>
+      <PageHeader title={title} />
+      <p className="text-sm text-ink-2">In arrivo.</p>
     </>
   );
 }

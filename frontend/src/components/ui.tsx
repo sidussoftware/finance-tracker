@@ -85,9 +85,16 @@ export function PageHeader({
   );
 }
 
-export function ErrorAlert({ children }: { children: ReactNode }) {
+export function ErrorAlert({
+  id,
+  children,
+}: {
+  id?: string;
+  children: ReactNode;
+}) {
   return (
     <p
+      id={id}
       role="alert"
       className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad"
     >

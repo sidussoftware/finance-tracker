@@ -15,7 +15,13 @@ export function RatesAsOf() {
       ? "Cambi BCE non ancora scaricati"
       : `Cambi BCE al ${formatDate(ratesAsOf)}${stale ? ", non aggiornati" : ""}`;
   return (
-    <p className={stale ? "rates-as-of warning" : "rates-as-of"}>
+    <p
+      className={
+        stale
+          ? "rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn-ink"
+          : "text-xs text-muted"
+      }
+    >
       {stale && (
         <>
           <span aria-hidden="true">⚠ </span>
