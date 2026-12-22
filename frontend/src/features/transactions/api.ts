@@ -6,6 +6,9 @@ import {
 } from "@tanstack/react-query";
 import { allPages, api, type Page } from "../../api/client";
 import type {
+  CategoryReport,
+  MonthlyReport,
+  TagReport,
   Category,
   Tag,
   Transaction,
@@ -90,3 +93,31 @@ export const useDeleteTransaction = () =>
   useInvalidatingMutation((id: string) =>
     api<void>(`/transactions/${id}`, { method: "DELETE" }),
   );
+
+const useReport = <T>(path: string, params: Record<string, string>) =>
+  useQuery({
+    queryKey: [...transactions, "reports", path, params],
+    queryFn: () => {
+      const query = new URLSearchParams(params).toString();
+      return api<T>(`/transaction-reports/${path}${query && `?${query}`}`);
+    },
+    enabled: !isInverted(params),
+  });
+
+/** A period without the dates that are not set. */
+const period = (from: string, to: string) => ({
+  ...(from && { from }),
+  ...(to && { to }),
+});
+
+export const useMonthlyReport = (year: number) =>
+  useReport<MonthlyReport>("monthly", { year: String(year) });
+
+export const useCategoryReport = (
+  type: TransactionType,
+  from: string,
+  to: string,
+) => useReport<CategoryReport>("by-category", { type, ...period(from, to) });
+
+export const useTagReport = (from: string, to: string) =>
+  useReport<TagReport>("by-tag", period(from, to));

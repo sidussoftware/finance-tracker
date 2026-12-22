@@ -68,3 +68,9 @@ export type CategoryReport = {
 export type TagReport = {
   tags: { id: string; name: string; incomeChf: string; expenseChf: string }[];
 };
+
+/** The colour of each type in every chart. */
+export const TYPE_SERIES: Record<TransactionType, string> = {
+  INCOME: "var(--series-1)",
+  EXPENSE: "var(--series-2)",
+};

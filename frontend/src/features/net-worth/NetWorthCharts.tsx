@@ -1,27 +1,28 @@
-import type { ReactElement } from "react";
+import { Chart } from "../../components/chart";
+import {
+  activeDot,
+  amountTick,
+  AXIS,
+  axisProps,
+  GRID,
+  INK,
+  monthTick,
+  tooltipProps,
+} from "../../components/chartStyle";
+import { ShareChart } from "../../components/ShareChart";
 import { TableScroll } from "../../components/TableScroll";
 import {
   Area,
   AreaChart,
-  Bar,
-  BarChart,
   CartesianGrid,
-  LabelList,
   Legend,
-  ResponsiveContainer,
   Tooltip,
   usePlotArea,
   useYAxisScale,
   XAxis,
   YAxis,
 } from "recharts";
-import {
-  formatChf,
-  formatDelta,
-  formatMonth,
-  formatNumber,
-  shortMonth,
-} from "../../format";
+import { formatChf, formatDelta, formatMonth } from "../../format";
 import {
   POSITION_TYPES,
   type PositionType,
@@ -29,50 +30,6 @@ import {
   TYPE_COLORS,
   TYPE_LABELS,
 } from "./types";
-
-const INK = "var(--ink)";
-const GRID = "var(--grid)";
-const AXIS = "var(--axis)";
-const HEIGHT = 280;
-
-const monthTick = (month: string) =>
-  `${shortMonth(month)} ${month.slice(2, 4)}`;
-const amountTick = (value: number) => formatNumber(String(value), 0);
-const tooltipChf = (value: unknown) => formatChf(String(value));
-
-const axisProps = {
-  stroke: AXIS,
-  tick: { fill: "var(--muted)", fontSize: 12 },
-  tickLine: false,
-} as const;
-
-/** Recharts' own tooltip is always white. */
-const tooltipProps = {
-  formatter: tooltipChf,
-  contentStyle: {
-    background: "var(--surface)",
-    border: "1px solid var(--line)",
-    borderRadius: "0.5rem",
-    fontSize: "0.75rem",
-  },
-  labelStyle: { color: INK, fontWeight: 600 },
-  itemStyle: { color: INK },
-} as const;
-const activeDot = { stroke: "var(--surface)" };
-
-function Chart({ children }: { children: ReactElement }) {
-  return (
-    <div aria-hidden="true">
-      <ResponsiveContainer
-        width="100%"
-        height={HEIGHT}
-        initialDimension={{ width: 600, height: HEIGHT }}
-      >
-        {children}
-      </ResponsiveContainer>
-    </div>
-  );
-}
 
 export function TotalChart({ months }: { months: SummaryMonth[] }) {
   const data = months.map((m) => ({
@@ -160,90 +117,17 @@ export function TotalChart({ months }: { months: SummaryMonth[] }) {
 }
 
 export function CompositionChart({ month }: { month: SummaryMonth }) {
-  const total = Number(month.totalChf);
-  const data = month.byType.map((t) => ({
-    label: TYPE_LABELS[t.type],
-    chf: Number(t.totalChf),
-    share:
-      total > 0
-        ? `${formatNumber(String((Number(t.totalChf) / total) * 100), 1)}%`
-        : "—",
-    totalChf: t.totalChf,
-  }));
-  const name = `Composizione per tipo, ${formatMonth(month.month)}`;
   return (
-    <figure>
-      <figcaption className="mb-3 text-sm font-semibold">{name}</figcaption>
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div aria-hidden="true">
-          <ResponsiveContainer
-            width="100%"
-            height={data.length * 36 + 40}
-            initialDimension={{ width: 400, height: data.length * 36 + 40 }}
-          >
-            <BarChart
-              accessibilityLayer={false}
-              data={data}
-              layout="vertical"
-              margin={{ top: 0, right: 56, bottom: 0, left: 8 }}
-            >
-              <CartesianGrid stroke={GRID} horizontal={false} />
-              <XAxis type="number" tickFormatter={amountTick} {...axisProps} />
-              <YAxis
-                type="category"
-                dataKey="label"
-                width={112}
-                {...axisProps}
-              />
-              <Tooltip
-                {...tooltipProps}
-                cursor={{ fill: GRID, fillOpacity: 0.5, stroke: "none" }}
-              />
-              <Bar
-                dataKey="chf"
-                name="CHF"
-                fill={TYPE_COLORS.CONTO}
-                barSize={20}
-                radius={[0, 4, 4, 0]}
-                isAnimationActive={false}
-              >
-                <LabelList
-                  dataKey="share"
-                  position="right"
-                  fill={INK}
-                  fontSize={12}
-                />
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-        <TableScroll label={name}>
-          <table className="data-table">
-            <caption className="sr-only">{name}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Tipo</th>
-                <th scope="col" className="number">
-                  CHF
-                </th>
-                <th scope="col" className="number">
-                  Quota
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((d) => (
-                <tr key={d.label}>
-                  <th scope="row">{d.label}</th>
-                  <td className="number">{formatChf(d.totalChf)}</td>
-                  <td className="number">{d.share}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScroll>
-      </div>
-    </figure>
+    <ShareChart
+      title={`Composizione per tipo, ${formatMonth(month.month)}`}
+      header="Tipo"
+      rows={month.byType.map((t) => ({
+        label: TYPE_LABELS[t.type],
+        totalChf: t.totalChf,
+      }))}
+      totalChf={month.totalChf}
+      color={TYPE_COLORS.CONTO}
+    />
   );
 }
 
