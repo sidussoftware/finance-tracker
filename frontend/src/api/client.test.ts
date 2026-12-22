@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, ApiError } from "./client";
+import { allPages, api, ApiError } from "./client";
 
 const fetchMock = vi.fn();
 const assignMock = vi.fn();
@@ -93,5 +93,30 @@ describe("api", () => {
     await expect(
       api("/auth/logout", { method: "POST" }),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe("allPages", () => {
+  const page = (content: string[], number: number, totalPages: number) => ({
+    content,
+    page: { size: 100, number, totalElements: 0, totalPages },
+  });
+
+  it("reads every page, in order", async () => {
+    respond(200, page(["a", "b"], 0, 3));
+    respond(200, page(["c"], 1, 3));
+    respond(200, page(["d"], 2, 3));
+    await expect(allPages("/tags")).resolves.toEqual(["a", "b", "c", "d"]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/api/v1/tags?size=100&page=0",
+      "/api/v1/tags?size=100&page=1",
+      "/api/v1/tags?size=100&page=2",
+    ]);
+  });
+
+  it("asks once when there is one page or none", async () => {
+    respond(200, page([], 0, 0));
+    await expect(allPages("/tags")).resolves.toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

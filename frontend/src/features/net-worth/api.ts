@@ -1,9 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../../api/client";
+import { api, type Page } from "../../api/client";
 import type {
   MonthResponse,
   MonthValue,
-  Page,
   Position,
   PositionInput,
   SummaryResponse,

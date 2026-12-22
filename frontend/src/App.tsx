@@ -6,6 +6,7 @@ import { RequireAuth } from "./features/auth/RequireAuth";
 import { MonthEntryPage } from "./features/net-worth/MonthEntryPage";
 import { NetWorthPage } from "./features/net-worth/NetWorthPage";
 import { PositionsPage } from "./features/net-worth/PositionsPage";
+import { SettingsPage } from "./features/transactions/SettingsPage";
 
 export function App() {
   return (
@@ -22,10 +23,7 @@ export function App() {
             path="/movimenti/report"
             element={<ComingSoon title="Report" />}
           />
-          <Route
-            path="/impostazioni"
-            element={<ComingSoon title="Impostazioni" />}
-          />
+          <Route path="/impostazioni" element={<SettingsPage />} />
         </Route>
       </Route>
     </Routes>
