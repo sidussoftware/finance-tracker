@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -29,7 +29,10 @@ const vwce = {
 };
 
 /** Answers GETs from fixtures; `write` answers everything else. */
-function server(write: (url: string, init: RequestInit) => Response) {
+function server(
+  write: (url: string, init: RequestInit) => Response | Promise<Response>,
+  positions = () => [ubs, vwce],
+) {
   fetchMock.mockImplementation((url: string, init: RequestInit = {}) => {
     if ((init.method ?? "GET") !== "GET")
       return Promise.resolve(write(url, init));
@@ -42,7 +45,7 @@ function server(write: (url: string, init: RequestInit) => Response) {
       );
     return Promise.resolve(
       jsonResponse(200, {
-        content: [ubs, vwce],
+        content: positions(),
         page: { size: 100, number: 0, totalElements: 2, totalPages: 1 },
       }),
     );
@@ -147,6 +150,64 @@ describe("PositionsPage", () => {
     await user.click(screen.getByRole("button", { name: "Nuova posizione" }));
     expect(screen.getByLabelText("Nome")).toHaveValue("");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("starts from the first field of the dialog", async () => {
+    server(() => jsonResponse(500));
+    renderAt("/patrimonio/posizioni", <PositionsPage />);
+    await screen.findByText("UBS");
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Nuova posizione" }));
+    expect(screen.getByLabelText("Nome")).toHaveFocus();
+  });
+
+  it("stays open while saving, so a refusal is seen", async () => {
+    let answer!: (response: Response) => void;
+    server(() => new Promise((resolve) => (answer = resolve)));
+    renderAt("/patrimonio/posizioni", <PositionsPage />);
+    await screen.findByText("UBS");
+    await createApple();
+    const dialog = screen.getByRole<HTMLDialogElement>("dialog");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Chiudi" })).toBeDisabled(),
+    );
+    expect(screen.getByRole("button", { name: "Annulla" })).toBeDisabled();
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    expect(dialog.open).toBe(true);
+    // A second Escape closes the dialog without asking.
+    dialog.close();
+    expect(dialog.open).toBe(true);
+    answer(jsonResponse(409, { status: 409, detail: "Nome già usato." }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Nome già usato.",
+    );
+    expect(screen.getByRole("button", { name: "Chiudi" })).toBeEnabled();
+  });
+
+  it("gives the focus back to a position that changed type", async () => {
+    let type = "ETF";
+    server(
+      () => {
+        type = "AZIONI";
+        return jsonResponse(200, { ...vwce, type });
+      },
+      () => [ubs, { ...vwce, type }],
+    );
+    renderAt("/patrimonio/posizioni", <PositionsPage />);
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: "Modifica VWCE" }),
+    );
+    await user.selectOptions(screen.getByLabelText("Tipo"), "Azioni");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    const shares = screen.getByRole("region", { name: "Azioni" });
+    expect(
+      within(shares).getByRole("button", { name: "Modifica VWCE" }),
+    ).toHaveFocus();
   });
 
   it("shows field errors next to the field", async () => {

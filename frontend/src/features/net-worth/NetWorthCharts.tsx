@@ -197,7 +197,7 @@ export function CompositionChart({ month }: { month: SummaryMonth }) {
               />
               <Tooltip
                 {...tooltipProps}
-                cursor={{ fill: GRID, fillOpacity: 0.5 }}
+                cursor={{ fill: GRID, fillOpacity: 0.5, stroke: "none" }}
               />
               <Bar
                 dataKey="chf"
