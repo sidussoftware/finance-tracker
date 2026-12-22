@@ -1,5 +1,13 @@
+import { useIsMutating } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { type FormEvent, type ReactNode, useId, useState } from "react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { ApiError } from "../../api/client";
 import {
   Badge,
@@ -151,7 +159,9 @@ function PositionForm(props: FormProps) {
       )}
       {message && <ErrorAlert>{message}</ErrorAlert>}
       <div className="flex justify-end gap-2">
-        <Button onClick={props.onCancel}>Annulla</Button>
+        <Button onClick={props.onCancel} disabled={props.pending}>
+          Annulla
+        </Button>
         <Button type="submit" variant="primary" disabled={props.pending}>
           {props.submitText}
         </Button>
@@ -217,6 +227,15 @@ export function PositionsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const editing = positions.data?.find((p) => p.id === editingId);
   const actionError = formError(archive.error ?? remove.error);
+  const saving = useIsMutating() > 0;
+
+  // A new type moves the row to another card, and the button that had the focus is gone.
+  const lastEdited = useRef<string>(null);
+  useEffect(() => {
+    if (editingId) lastEdited.current = editingId;
+    else if (lastEdited.current && document.activeElement === document.body)
+      document.getElementById(`edit-${lastEdited.current}`)?.focus();
+  }, [editingId]);
 
   function onDelete(position: Position) {
     if (window.confirm(`Eliminare la posizione ${position.name}?`))
@@ -236,8 +255,9 @@ export function PositionsPage() {
             {position.archived && <Badge>Archiviata</Badge>}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
+            id={`edit-${position.id}`}
             aria-label={`Modifica ${position.name}`}
             onClick={() => setEditingId(position.id)}
           >
@@ -311,6 +331,7 @@ export function PositionsPage() {
       <Modal
         title="Nuova posizione"
         open={creating}
+        busy={saving}
         onClose={() => setCreating(false)}
       >
         <NewPosition onDone={() => setCreating(false)} />
@@ -318,6 +339,7 @@ export function PositionsPage() {
       <Modal
         title={`Modifica ${editing?.name}`}
         open={!!editing}
+        busy={saving}
         onClose={() => setEditingId(null)}
       >
         {editing && (

@@ -133,19 +133,29 @@ export function Badge({ children }: { children: ReactNode }) {
 export function Modal({
   title,
   open,
+  busy = false,
   onClose,
   children,
 }: {
   title: string;
   open: boolean;
+  /** While true the dialog can't be closed, so what a save answers is seen. */
+  busy?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+
+  function show(dialog: HTMLDialogElement) {
+    dialog.showModal();
+    // The browser would start from the close button.
+    dialog.querySelector<HTMLElement>("input, select")?.focus();
+  }
+
   useEffect(() => {
     const dialog = ref.current!;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) show(dialog);
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -153,10 +163,14 @@ export function Modal({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={onClose}
+      onClose={(e) => {
+        // A second Escape closes the dialog even when the first was refused.
+        if (open && busy) show(e.currentTarget);
+        else onClose();
+      }}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (!busy) onClose();
       }}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-surface text-ink shadow-xl backdrop:bg-black/40"
     >
@@ -172,8 +186,9 @@ export function Modal({
             <button
               type="button"
               onClick={onClose}
+              disabled={busy}
               aria-label="Chiudi"
-              className="rounded-md p-1 text-muted hover:bg-surface-2"
+              className="rounded-md p-1 text-muted hover:bg-surface-2 disabled:opacity-50"
             >
               <X className="size-4" aria-hidden />
             </button>
