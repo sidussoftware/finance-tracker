@@ -24,6 +24,19 @@ export const TYPE_LABELS: Record<PositionType, string> = {
   ALTRO: "Altro",
 };
 
+/** Fixed per type: the colour follows the type, never its rank. Altro is "other", a neutral gray. */
+export const TYPE_COLORS: Record<PositionType, string> = {
+  CONTO: "var(--series-1)",
+  ETF: "var(--series-2)",
+  AZIONI: "var(--series-3)",
+  FONDI: "var(--series-4)",
+  CRYPTO: "var(--series-5)",
+  PREVIDENZA_3A: "var(--series-6)",
+  CASSA_PENSIONE: "var(--series-7)",
+  IMMOBILI: "var(--series-8)",
+  ALTRO: "var(--series-other)",
+};
+
 export const POSITION_TYPES = Object.keys(TYPE_LABELS) as PositionType[];
 
 export type Position = {

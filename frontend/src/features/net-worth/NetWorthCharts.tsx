@@ -8,8 +8,6 @@ import {
   CartesianGrid,
   LabelList,
   Legend,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   usePlotArea,
@@ -28,28 +26,13 @@ import {
   POSITION_TYPES,
   type PositionType,
   type SummaryMonth,
+  TYPE_COLORS,
   TYPE_LABELS,
 } from "./types";
 
-/**
- * Categorical slots of the dataviz reference palette, in its validated order, fixed per type
- * (colour follows the type, never its rank). Altro is "other": a neutral gray.
- */
-const TYPE_COLORS: Record<PositionType, string> = {
-  CONTO: "#257de0",
-  ETF: "#f47230",
-  AZIONI: "#00b894",
-  FONDI: "#f2a600",
-  CRYPTO: "#ee7fac",
-  PREVIDENZA_3A: "#008a17",
-  CASSA_PENSIONE: "#6a4ce2",
-  IMMOBILI: "#ec4647",
-  ALTRO: "#8c8c8c",
-};
-const INK = "#191919";
-const INK_2 = "#666666";
-const GRID = "#e7e7e7";
-const AXIS = "#c2c2c2";
+const INK = "var(--ink)";
+const GRID = "var(--grid)";
+const AXIS = "var(--axis)";
 const HEIGHT = 280;
 
 const monthTick = (month: string) =>
@@ -59,13 +42,27 @@ const tooltipChf = (value: unknown) => formatChf(String(value));
 
 const axisProps = {
   stroke: AXIS,
-  tick: { fill: INK_2, fontSize: 12 },
+  tick: { fill: "var(--muted)", fontSize: 12 },
   tickLine: false,
 } as const;
 
+/** Recharts' own tooltip is always white. */
+const tooltipProps = {
+  formatter: tooltipChf,
+  contentStyle: {
+    background: "var(--surface)",
+    border: "1px solid var(--line)",
+    borderRadius: "0.5rem",
+    fontSize: "0.75rem",
+  },
+  labelStyle: { color: INK, fontWeight: 600 },
+  itemStyle: { color: INK },
+} as const;
+const activeDot = { stroke: "var(--surface)" };
+
 function Chart({ children }: { children: ReactElement }) {
   return (
-    <div className="chart" aria-hidden="true">
+    <div aria-hidden="true">
       <ResponsiveContainer
         width="100%"
         height={HEIGHT}
@@ -84,9 +81,11 @@ export function TotalChart({ months }: { months: SummaryMonth[] }) {
   }));
   return (
     <figure>
-      <figcaption>Totale nel tempo (CHF)</figcaption>
+      <figcaption className="mb-3 text-sm font-semibold">
+        Totale nel tempo (CHF)
+      </figcaption>
       <Chart>
-        <LineChart
+        <AreaChart
           accessibilityLayer={false}
           data={data}
           margin={{ top: 8, right: 16, bottom: 0, left: 8 }}
@@ -100,30 +99,37 @@ export function TotalChart({ months }: { months: SummaryMonth[] }) {
             {...axisProps}
           />
           <Tooltip
-            formatter={tooltipChf}
+            {...tooltipProps}
+            cursor={{ stroke: AXIS }}
             labelFormatter={(m) => formatMonth(String(m))}
           />
-          <Line
+          <Area
             type="monotone"
             dataKey="total"
             name="Totale"
             stroke={TYPE_COLORS.CONTO}
             strokeWidth={2}
+            fill={TYPE_COLORS.CONTO}
+            fillOpacity={0.1}
             dot={{
               r: 4,
               strokeWidth: 2,
-              stroke: "#fff",
+              stroke: "var(--surface)",
               fill: TYPE_COLORS.CONTO,
+              fillOpacity: 1,
             }}
+            activeDot={activeDot}
             isAnimationActive={false}
           />
-        </LineChart>
+        </AreaChart>
       </Chart>
-      <details>
-        <summary>Tabella</summary>
+      <details className="mt-3 text-sm">
+        <summary className="w-fit cursor-pointer py-1 text-accent">
+          Tabella
+        </summary>
         <TableScroll label="Totale nel tempo">
-          <table>
-            <caption className="visually-hidden">Totale nel tempo</caption>
+          <table className="data-table">
+            <caption className="sr-only">Totale nel tempo</caption>
             <thead>
               <tr>
                 <th scope="col">Mese</th>
@@ -167,9 +173,9 @@ export function CompositionChart({ month }: { month: SummaryMonth }) {
   const name = `Composizione per tipo, ${formatMonth(month.month)}`;
   return (
     <figure>
-      <figcaption>{name}</figcaption>
-      <div className="chart-with-table">
-        <div className="chart" aria-hidden="true">
+      <figcaption className="mb-3 text-sm font-semibold">{name}</figcaption>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div aria-hidden="true">
           <ResponsiveContainer
             width="100%"
             height={data.length * 36 + 40}
@@ -190,8 +196,8 @@ export function CompositionChart({ month }: { month: SummaryMonth }) {
                 {...axisProps}
               />
               <Tooltip
-                formatter={tooltipChf}
-                cursor={{ fill: "rgba(11,11,11,0.04)" }}
+                {...tooltipProps}
+                cursor={{ fill: GRID, fillOpacity: 0.5 }}
               />
               <Bar
                 dataKey="chf"
@@ -211,29 +217,31 @@ export function CompositionChart({ month }: { month: SummaryMonth }) {
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <table>
-          <caption className="visually-hidden">{name}</caption>
-          <thead>
-            <tr>
-              <th scope="col">Tipo</th>
-              <th scope="col" className="number">
-                CHF
-              </th>
-              <th scope="col" className="number">
-                Quota
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((d) => (
-              <tr key={d.label}>
-                <th scope="row">{d.label}</th>
-                <td className="number">{formatChf(d.totalChf)}</td>
-                <td className="number">{d.share}</td>
+        <TableScroll label={name}>
+          <table className="data-table">
+            <caption className="sr-only">{name}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Tipo</th>
+                <th scope="col" className="number">
+                  CHF
+                </th>
+                <th scope="col" className="number">
+                  Quota
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.map((d) => (
+                <tr key={d.label}>
+                  <th scope="row">{d.label}</th>
+                  <td className="number">{formatChf(d.totalChf)}</td>
+                  <td className="number">{d.share}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       </div>
     </figure>
   );
@@ -295,7 +303,9 @@ export function ByTypeChart({ months }: { months: SummaryMonth[] }) {
   }));
   return (
     <figure>
-      <figcaption>Per tipo nel tempo (CHF)</figcaption>
+      <figcaption className="mb-3 text-sm font-semibold">
+        Per tipo nel tempo (CHF)
+      </figcaption>
       <Chart>
         <AreaChart
           accessibilityLayer={false}
@@ -306,11 +316,13 @@ export function ByTypeChart({ months }: { months: SummaryMonth[] }) {
           <XAxis dataKey="month" tickFormatter={monthTick} {...axisProps} />
           <YAxis tickFormatter={amountTick} width={72} {...axisProps} />
           <Tooltip
-            formatter={tooltipChf}
+            {...tooltipProps}
+            cursor={{ stroke: AXIS }}
             labelFormatter={(m) => formatMonth(String(m))}
           />
           <Legend
             itemSorter={null}
+            wrapperStyle={{ fontSize: "0.75rem" }}
             formatter={(name: string) => (
               <span style={{ color: INK }}>{name}</span>
             )}
@@ -327,16 +339,19 @@ export function ByTypeChart({ months }: { months: SummaryMonth[] }) {
               strokeWidth={2}
               fill={TYPE_COLORS[type]}
               fillOpacity={0.25}
+              activeDot={activeDot}
               isAnimationActive={false}
             />
           ))}
         </AreaChart>
       </Chart>
-      <details>
-        <summary>Tabella</summary>
+      <details className="mt-3 text-sm">
+        <summary className="w-fit cursor-pointer py-1 text-accent">
+          Tabella
+        </summary>
         <TableScroll label="Per tipo nel tempo">
-          <table>
-            <caption className="visually-hidden">Per tipo nel tempo</caption>
+          <table className="data-table">
+            <caption className="sr-only">Per tipo nel tempo</caption>
             <thead>
               <tr>
                 <th scope="col">Mese</th>
