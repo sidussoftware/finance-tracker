@@ -1,14 +1,9 @@
 import { useIsMutating } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import {
-  type FormEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
-import { ApiError } from "../../api/client";
+import { type FormEvent, useState } from "react";
+import { fieldError, formError } from "../../api/errors";
+import { Field } from "../../components/Field";
+import { useFocusBack } from "../../components/useFocusBack";
 import {
   Badge,
   Button,
@@ -19,7 +14,7 @@ import {
   Modal,
   PageHeader,
 } from "../../components/ui";
-import { useCurrencies } from "../currencies/useCurrencies";
+import { useCurrencyOptions } from "../currencies/useCurrencies";
 import {
   useCreatePosition,
   useDeletePosition,
@@ -34,21 +29,6 @@ import {
   TYPE_LABELS,
 } from "./types";
 
-const fieldError = (error: Error | null, field: string) =>
-  error instanceof ApiError
-    ? error.errors.find((e) => e.field === field)?.message
-    : undefined;
-
-/** The message for an error that no field shows. */
-function formError(error: Error | null) {
-  if (!error) return null;
-  if (error instanceof ApiError && error.errors.length > 0)
-    return "Correggi i campi evidenziati.";
-  return error instanceof ApiError && error.status < 500
-    ? error.detail
-    : "Operazione non riuscita. Riprova.";
-}
-
 type FormProps = {
   label: string;
   initial: PositionInput;
@@ -62,48 +42,12 @@ type FormProps = {
 
 function PositionForm(props: FormProps) {
   const { label, initial, locked, error } = props;
-  const id = useId();
   const [input, setInput] = useState(initial);
-  const currencies = useCurrencies().data?.currencies ?? [];
-  const options = currencies.includes(input.currency)
-    ? currencies
-    : [input.currency, ...currencies];
+  const options = useCurrencyOptions(initial.currency);
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     props.onSubmit(input);
-  }
-
-  function field(
-    name: keyof PositionInput,
-    text: string,
-    control: (attrs: {
-      id: string;
-      className: string;
-      "aria-invalid"?: true;
-      "aria-describedby"?: string;
-    }) => ReactNode,
-  ) {
-    const message = fieldError(error, name);
-    const controlId = `${id}-${name}`;
-    return (
-      <div className="flex flex-col gap-1">
-        <label htmlFor={controlId} className="text-xs font-medium text-ink-2">
-          {text}
-        </label>
-        {control({
-          id: controlId,
-          className: "input",
-          "aria-invalid": message ? true : undefined,
-          "aria-describedby": message ? `${controlId}-error` : undefined,
-        })}
-        {message && (
-          <p id={`${controlId}-error`} className="text-xs text-bad">
-            {message}
-          </p>
-        )}
-      </div>
-    );
   }
 
   const message = formError(error);
@@ -113,45 +57,51 @@ function PositionForm(props: FormProps) {
       className="flex flex-col gap-4"
       onSubmit={onSubmit}
     >
-      {field("name", "Nome", (attrs) => (
-        <input
-          {...attrs}
-          maxLength={100}
-          value={input.name}
-          onChange={(e) => setInput({ ...input, name: e.target.value })}
-        />
-      ))}
-      {field("type", "Tipo", (attrs) => (
-        <select
-          {...attrs}
-          disabled={locked}
-          value={input.type}
-          onChange={(e) =>
-            setInput({
-              ...input,
-              type: e.target.value as PositionInput["type"],
-            })
-          }
-        >
-          {POSITION_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {TYPE_LABELS[type]}
-            </option>
-          ))}
-        </select>
-      ))}
-      {field("currency", "Valuta", (attrs) => (
-        <select
-          {...attrs}
-          disabled={locked}
-          value={input.currency}
-          onChange={(e) => setInput({ ...input, currency: e.target.value })}
-        >
-          {options.map((currency) => (
-            <option key={currency}>{currency}</option>
-          ))}
-        </select>
-      ))}
+      <Field label="Nome" error={fieldError(error, "name")}>
+        {(attrs) => (
+          <input
+            {...attrs}
+            maxLength={100}
+            value={input.name}
+            onChange={(e) => setInput({ ...input, name: e.target.value })}
+          />
+        )}
+      </Field>
+      <Field label="Tipo" error={fieldError(error, "type")}>
+        {(attrs) => (
+          <select
+            {...attrs}
+            disabled={locked}
+            value={input.type}
+            onChange={(e) =>
+              setInput({
+                ...input,
+                type: e.target.value as PositionInput["type"],
+              })
+            }
+          >
+            {POSITION_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {TYPE_LABELS[type]}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <Field label="Valuta" error={fieldError(error, "currency")}>
+        {(attrs) => (
+          <select
+            {...attrs}
+            disabled={locked}
+            value={input.currency}
+            onChange={(e) => setInput({ ...input, currency: e.target.value })}
+          >
+            {options.map((currency) => (
+              <option key={currency}>{currency}</option>
+            ))}
+          </select>
+        )}
+      </Field>
       {locked && (
         <p className="text-xs text-muted">
           Tipo e valuta non si cambiano dopo il primo valore inserito.
@@ -229,13 +179,7 @@ export function PositionsPage() {
   const actionError = formError(archive.error ?? remove.error);
   const saving = useIsMutating() > 0;
 
-  // A new type moves the row to another card, and the button that had the focus is gone.
-  const lastEdited = useRef<string>(null);
-  useEffect(() => {
-    if (editingId) lastEdited.current = editingId;
-    else if (lastEdited.current && document.activeElement === document.body)
-      document.getElementById(`edit-${lastEdited.current}`)?.focus();
-  }, [editingId]);
+  useFocusBack(editingId);
 
   function onDelete(position: Position) {
     if (window.confirm(`Eliminare la posizione ${position.name}?`))

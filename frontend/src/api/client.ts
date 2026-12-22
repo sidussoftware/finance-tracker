@@ -52,3 +52,24 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   return res.status === 204 ? (undefined as T) : res.json();
 }
+
+export type Page<T> = {
+  content: T[];
+  page: {
+    size: number;
+    number: number;
+    totalElements: number;
+    totalPages: number;
+  };
+};
+
+/** Every item of a paged list, for the lists that must be complete. */
+export async function allPages<T>(path: string): Promise<T[]> {
+  const items: T[] = [];
+  for (let page = 0, pages = 1; page < pages; page++) {
+    const read = await api<Page<T>>(`${path}?size=100&page=${page}`);
+    items.push(...read.content);
+    pages = read.page.totalPages;
+  }
+  return items;
+}

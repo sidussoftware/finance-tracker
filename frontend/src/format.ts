@@ -28,6 +28,14 @@ export const formatSignedChf = (amount: string) =>
     signDisplay: "exceptZero",
   });
 
+/** A transaction's amount, which is stored without a sign: "−45.90" for an expense. */
+export const formatSignedAmount = (
+  amount: string,
+  type: "EXPENSE" | "INCOME",
+) =>
+  (type === "EXPENSE" ? "\u2212" : "+") +
+  number(amount, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+
 export const formatPercent = (percent: string) =>
   number(percent, { maximumFractionDigits: 1, signDisplay: "exceptZero" }) +
   "%";
