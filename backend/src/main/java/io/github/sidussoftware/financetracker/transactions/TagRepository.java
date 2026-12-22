@@ -26,4 +26,13 @@ interface TagRepository extends JpaRepository<Tag, UUID> {
           """,
       nativeQuery = true)
   List<UsageCount> transactionCounts(Collection<UUID> ids);
+
+  @Query(
+      value =
+          """
+          select * from tags
+           where lower(name) in (select lower(n) from unnest(cast(:names as text[])) as n)
+          """,
+      nativeQuery = true)
+  List<Tag> findByNames(String[] names);
 }

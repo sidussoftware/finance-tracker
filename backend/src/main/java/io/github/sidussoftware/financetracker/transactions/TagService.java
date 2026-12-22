@@ -7,9 +7,11 @@ import io.github.sidussoftware.financetracker.transactions.dto.TagResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.hibernate.id.uuid.UuidVersion7Strategy;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,9 +21,11 @@ class TagService {
   private static final String DUPLICATE_NAME = "Esiste già un'etichetta con questo nome.";
 
   private final TagRepository tags;
+  private final JdbcClient jdbc;
 
-  TagService(TagRepository tags) {
+  TagService(TagRepository tags, JdbcClient jdbc) {
     this.tags = tags;
+    this.jdbc = jdbc;
   }
 
   @Transactional(readOnly = true)
@@ -57,6 +61,26 @@ class TagService {
   void delete(UUID id) {
     Tag tag = tags.findById(id).orElseThrow(NotFoundException::new);
     tags.delete(tag);
+  }
+
+  /**
+   * The tags with these names, ignoring case; the missing ones are created. Names are compared by
+   * the database only: Java lower-cases some letters differently.
+   */
+  List<Tag> findOrCreate(List<String> names) {
+    if (names.isEmpty()) {
+      return List.of();
+    }
+    for (String name : names) {
+      jdbc.sql(
+              """
+              insert into tags (id, name) values (:id, :name) on conflict (lower(name)) do nothing
+              """)
+          .param("id", UuidVersion7Strategy.INSTANCE.generateUuid(null))
+          .param("name", name)
+          .update();
+    }
+    return tags.findByNames(names.toArray(String[]::new));
   }
 
   private long count(UUID id) {
