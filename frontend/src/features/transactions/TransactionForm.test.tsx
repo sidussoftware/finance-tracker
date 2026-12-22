@@ -180,6 +180,14 @@ describe("TransactionForm", () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
+  it("offers the old currency again after another one was tried", async () => {
+    const user = await open({ ...groceries, currency: "RUB" });
+    const currency = screen.getByLabelText("Valuta");
+    await user.selectOptions(currency, "EUR");
+    await user.selectOptions(currency, "RUB");
+    expect(currency).toHaveValue("RUB");
+  });
+
   it("edit keeps a currency not in the list", async () => {
     const user = await open({ ...groceries, currency: "RUB" });
     expect(screen.getByLabelText("Valuta")).toHaveValue("RUB");

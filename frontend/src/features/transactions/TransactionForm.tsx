@@ -34,7 +34,7 @@ export function TransactionForm({
   });
   const [tagText, setTagText] = useState("");
   const [invalidAmount, setInvalidAmount] = useState(false);
-  const currencies = useCurrencyOptions(input.currency);
+  const currencies = useCurrencyOptions(initial?.currency ?? "CHF");
   // Until the categories arrive, an edit still shows its own.
   const known =
     categories.data ??

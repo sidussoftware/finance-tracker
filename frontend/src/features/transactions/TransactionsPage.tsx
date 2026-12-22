@@ -232,12 +232,10 @@ export function TransactionsPage() {
       { replace },
     );
 
+  // An empty page can be the one before, or an old answer: wait for the one being asked.
+  const asking = content.length === 0 && list.isFetching;
   // The last transaction of the last page was deleted: show the page that is now the last.
-  const gone =
-    list.isSuccess &&
-    !list.isPlaceholderData &&
-    page > 0 &&
-    content.length === 0;
+  const gone = list.isSuccess && !asking && page > 0 && content.length === 0;
   useEffect(() => {
     if (gone) goTo(filter, Math.max(0, totalPages - 1), true);
   });
@@ -264,7 +262,7 @@ export function TransactionsPage() {
           <ErrorAlert>Intervallo non valido.</ErrorAlert>
         ) : list.isError ? (
           <ErrorAlert>Impossibile caricare i movimenti.</ErrorAlert>
-        ) : list.isPending || gone ? (
+        ) : list.isPending || asking || gone ? (
           <Loading />
         ) : content.length === 0 ? (
           <EmptyState>

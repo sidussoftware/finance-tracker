@@ -34,7 +34,7 @@ function server(
       "/api/v1/tags": () => pageOf([grecia]),
       "/api/v1/transactions": () => list(searchParams),
     }[pathname]!();
-    return Promise.resolve(jsonResponse(200, body));
+    return Promise.resolve(body).then((json) => jsonResponse(200, json));
   });
 }
 
@@ -180,6 +180,38 @@ describe("TransactionsPage", () => {
     expect(await rows()).toHaveLength(1);
     expect(lists()).toEqual(["page=1", "page=0"]);
     expect(screen.queryByText(/Nessun movimento/)).not.toBeInTheDocument();
+  });
+
+  it("reads again a page that was empty before", async () => {
+    let filled = false;
+    server((query) =>
+      query.get("page") === "0"
+        ? pageOf([groceries], 0, 2)
+        : pageOf(filled ? [salary] : [], 1, filled ? 2 : 1),
+    );
+    const user = open("/movimenti?page=1");
+    await rows();
+    filled = true;
+    await user.click(screen.getByRole("button", { name: "Successiva" }));
+    expect(await screen.findByText("Pagina 2 di 2")).toBeInTheDocument();
+    expect(await screen.findByText(/6’200.00 CHF/)).toBeInTheDocument();
+    expect(lists()).toEqual(["page=1", "page=0", "page=1"]);
+  });
+
+  it("does not call the app empty while it is still asking", async () => {
+    let answer!: (page: unknown) => void;
+    server((query) =>
+      query.has("type")
+        ? pageOf([], 0, 0)
+        : new Promise((resolve) => (answer = resolve)),
+    );
+    const user = open("/movimenti?type=INCOME");
+    await screen.findByText("Nessun movimento con questi filtri.");
+    await user.click(screen.getByRole("button", { name: "Togli i filtri" }));
+    expect(await screen.findByText("Caricamento…")).toBeInTheDocument();
+    expect(screen.queryByText(/Nessun movimento/)).not.toBeInTheDocument();
+    answer(pageOf([groceries]));
+    expect(await rows()).toHaveLength(1);
   });
 
   it("asks before deleting", async () => {

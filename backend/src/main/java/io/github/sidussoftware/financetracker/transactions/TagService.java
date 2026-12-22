@@ -53,6 +53,7 @@ class TagService {
       throw new ConflictException(DUPLICATE_NAME);
     }
     tag.update(name);
+    outdateTransactions(id);
     return toResponse(saveCheckingName(tag), count);
   }
 
@@ -60,6 +61,7 @@ class TagService {
   @Transactional
   void delete(UUID id) {
     Tag tag = tags.findById(id).orElseThrow(NotFoundException::new);
+    outdateTransactions(id);
     tags.delete(tag);
   }
 
@@ -81,6 +83,20 @@ class TagService {
           .update();
     }
     return tags.findByNames(names.toArray(String[]::new));
+  }
+
+  /**
+   * A transaction is saved with its tags' names: a form opened before this change would bring the
+   * old name back, so its version must no longer match.
+   */
+  private void outdateTransactions(UUID tagId) {
+    jdbc.sql(
+            """
+            update transactions set version = version + 1, updated_at = now()
+             where id in (select transaction_id from transaction_tags where tag_id = :tagId)
+            """)
+        .param("tagId", tagId)
+        .update();
   }
 
   private long count(UUID id) {

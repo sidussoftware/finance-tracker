@@ -256,6 +256,23 @@ class TransactionControllerIT {
   }
 
   @Test
+  void refusesAFormOpenedBeforeItsTagChanged() throws Exception {
+    String tag = api.create("/tags", "{\"name\":\"Grecia\"}");
+    String id = api.insertTransaction(VIAGGI, "2026-11-02", "10", "CHF", tag);
+    String stale = withTags(json("2026-11-02", "10", "CHF", VIAGGI), "[\"Grecia\"],\"version\":%d");
+
+    api.put("/tags/" + tag, "{\"name\":\"Grecia 2026\"}").andExpect(status().isOk());
+    api.put(URL + "/" + id, stale.formatted(0)).andExpect(status().isConflict());
+    api.get(URL + "/" + id)
+        .andExpect(jsonPath("$.version").value(1))
+        .andExpect(jsonPath("$.tags[*].name", contains("Grecia 2026")));
+
+    api.delete("/tags/" + tag).andExpect(status().isNoContent());
+    api.put(URL + "/" + id, stale.formatted(1)).andExpect(status().isConflict());
+    assertThat(api.count("tags")).isZero();
+  }
+
+  @Test
   void keepsACurrencyNoLongerPublished() throws Exception {
     ExchangeRateTestData.replaceAll(
         jdbc, List.of(rate("2022-02-25", "CHF", "1.04"), rate("2022-02-25", "RUB", "93.60")));

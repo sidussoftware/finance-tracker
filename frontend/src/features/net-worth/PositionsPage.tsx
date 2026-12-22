@@ -43,7 +43,7 @@ type FormProps = {
 function PositionForm(props: FormProps) {
   const { label, initial, locked, error } = props;
   const [input, setInput] = useState(initial);
-  const options = useCurrencyOptions(input.currency);
+  const options = useCurrencyOptions(initial.currency);
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
