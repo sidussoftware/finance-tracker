@@ -16,3 +16,4 @@ GitHub Release notes (see `.github/workflows/release.yml`), so write it for user
   month before.
 - Net worth: overview with the total over time, the composition by type and the history by type, each
   chart with a table of the same data.
+- Look: sidebar navigation (menu on phones), cards, and a dark theme that follows the device.

@@ -320,6 +320,7 @@ export function ByTypeChart({ months }: { months: SummaryMonth[] }) {
           />
           <Legend
             itemSorter={null}
+            wrapperStyle={{ fontSize: "0.75rem" }}
             formatter={(name: string) => (
               <span style={{ color: INK }}>{name}</span>
             )}

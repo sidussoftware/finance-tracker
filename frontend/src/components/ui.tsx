@@ -11,12 +11,13 @@ import { Link } from "react-router";
 type Variant = "primary" | "secondary" | "danger";
 
 const BUTTON =
-  "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-accent-fill text-white hover:bg-accent-fill-hover",
-  secondary: "border border-line bg-surface text-ink hover:bg-surface-2",
-  danger: "border border-line bg-surface text-bad hover:bg-bad-soft",
+  primary:
+    "border-transparent bg-accent-fill text-white hover:bg-accent-fill-hover",
+  secondary: "border-line bg-surface text-ink hover:bg-surface-2",
+  danger: "border-line bg-surface text-bad hover:bg-bad-soft",
 };
 
 export function Button({
