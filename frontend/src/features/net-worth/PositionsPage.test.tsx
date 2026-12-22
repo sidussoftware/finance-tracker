@@ -57,7 +57,9 @@ const positionGets = () =>
 
 async function createApple() {
   const user = userEvent.setup();
-  const form = screen.getByRole("form", { name: "Nuova posizione" });
+  await user.click(screen.getByRole("button", { name: "Nuova posizione" }));
+  const dialog = screen.getByRole("dialog", { name: "Nuova posizione" });
+  const form = within(dialog).getByRole("form", { name: "Nuova posizione" });
   await user.type(within(form).getByLabelText("Nome"), "Apple");
   await user.selectOptions(within(form).getByLabelText("Tipo"), "Azioni");
   await screen.findByRole("option", { name: "USD" });
@@ -76,21 +78,27 @@ afterEach(() => {
 });
 
 describe("PositionsPage", () => {
-  it("lists positions with type labels and status", async () => {
+  it("groups positions by type", async () => {
     server(() => jsonResponse(500));
     renderAt("/patrimonio/posizioni", <PositionsPage />);
-    const row = (await screen.findByText("VWCE")).closest("tr")!;
-    expect(within(row).getByText("ETF")).toBeInTheDocument();
-    expect(within(row).getByText("Archiviata")).toBeInTheDocument();
+    const etf = await screen.findByRole("region", { name: "ETF" });
+    const vwceRow = within(etf).getByRole("listitem");
+    expect(vwceRow).toHaveTextContent("VWCE");
+    expect(vwceRow).toHaveTextContent("EUR");
+    expect(within(vwceRow).getByText("Archiviata")).toBeInTheDocument();
     expect(
-      within(row).getByRole("button", { name: "Ripristina VWCE" }),
+      within(vwceRow).getByRole("button", { name: "Ripristina VWCE" }),
     ).toBeInTheDocument();
-    const ubsRow = screen.getByText("UBS").closest("tr")!;
-    expect(within(ubsRow).getByText("Conto")).toBeInTheDocument();
-    expect(within(ubsRow).getByText("Attiva")).toBeInTheDocument();
+    const conto = screen.getByRole("region", { name: "Conto" });
+    const ubsRow = within(conto).getByRole("listitem");
+    expect(ubsRow).toHaveTextContent("UBS");
+    expect(within(ubsRow).queryByText("Archiviata")).not.toBeInTheDocument();
     expect(
       within(ubsRow).getByRole("button", { name: "Archivia UBS" }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Azioni" }),
+    ).not.toBeInTheDocument();
   });
 
   it("creates a position and refreshes the list", async () => {
@@ -108,6 +116,9 @@ describe("PositionsPage", () => {
       type: "AZIONI",
       currency: "USD",
     });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("shows a conflict's detail", async () => {
@@ -123,6 +134,19 @@ describe("PositionsPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Esiste già una posizione con questo nome.",
     );
+  });
+
+  it("opens an empty form after a refused save", async () => {
+    server(() => jsonResponse(409, { status: 409, detail: "Nome già usato." }));
+    renderAt("/patrimonio/posizioni", <PositionsPage />);
+    await screen.findByText("UBS");
+    await createApple();
+    await screen.findByRole("alert");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Chiudi" }));
+    await user.click(screen.getByRole("button", { name: "Nuova posizione" }));
+    expect(screen.getByLabelText("Nome")).toHaveValue("");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("shows field errors next to the field", async () => {
@@ -151,7 +175,8 @@ describe("PositionsPage", () => {
     await userEvent
       .setup()
       .click(await screen.findByRole("button", { name: "Modifica UBS" }));
-    const form = screen.getByRole("form", { name: "Modifica UBS" });
+    const dialog = screen.getByRole("dialog", { name: "Modifica UBS" });
+    const form = within(dialog).getByRole("form", { name: "Modifica UBS" });
     expect(within(form).getByLabelText("Tipo")).toBeDisabled();
     expect(within(form).getByLabelText("Valuta")).toBeDisabled();
   });
@@ -160,6 +185,10 @@ describe("PositionsPage", () => {
     server(() => jsonResponse(500));
     const { container } = renderAt("/patrimonio/posizioni", <PositionsPage />);
     await screen.findByText("UBS");
+    expect(await axe(container)).toHaveNoViolations();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Nuova posizione" }));
     expect(await axe(container)).toHaveNoViolations();
   });
 });

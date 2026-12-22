@@ -28,24 +28,10 @@ import {
   POSITION_TYPES,
   type PositionType,
   type SummaryMonth,
+  TYPE_COLORS,
   TYPE_LABELS,
 } from "./types";
 
-/**
- * Categorical slots of the dataviz reference palette, in its validated order, fixed per type
- * (colour follows the type, never its rank). Altro is "other": a neutral gray.
- */
-const TYPE_COLORS: Record<PositionType, string> = {
-  CONTO: "#257de0",
-  ETF: "#f47230",
-  AZIONI: "#00b894",
-  FONDI: "#f2a600",
-  CRYPTO: "#ee7fac",
-  PREVIDENZA_3A: "#008a17",
-  CASSA_PENSIONE: "#6a4ce2",
-  IMMOBILI: "#ec4647",
-  ALTRO: "#8c8c8c",
-};
 const INK = "#191919";
 const INK_2 = "#666666";
 const GRID = "#e7e7e7";
