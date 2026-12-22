@@ -174,6 +174,17 @@ describe("NetWorthPage", () => {
     expect(focusable).toEqual([]);
   });
 
+  it("draws the charts with theme colours", async () => {
+    server(summary);
+    const { container } = renderPage();
+    await screen.findByRole("table", { name: "Posizioni, Novembre 2026" });
+    const charts = [...container.querySelectorAll(".recharts-surface")]
+      .map((chart) => chart.outerHTML)
+      .join("");
+    expect(charts).toContain("var(--series-1)");
+    expect(charts).not.toMatch(/(fill|stroke)="#/);
+  });
+
   it("names the stacked areas at their end", async () => {
     server(summary);
     const { container } = renderPage();
