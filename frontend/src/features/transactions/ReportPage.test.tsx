@@ -135,12 +135,14 @@ describe("ReportPage", () => {
     server();
     const user = await open();
     const next = screen.getByRole("button", { name: "Anno successivo" });
-    expect(next).toBeDisabled();
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    await user.click(next);
+    expect(requests("monthly")).toEqual(["?year=2026"]);
     await user.click(screen.getByRole("button", { name: "Anno precedente" }));
     expect(
       await screen.findByText("Nessun movimento nel 2025."),
     ).toBeInTheDocument();
-    expect(next).toBeEnabled();
+    expect(next).toHaveAttribute("aria-disabled", "false");
     expect(requests("monthly").at(-1)).toBe("?year=2025");
     expect(requests("by-category").at(-1)).toBe(
       "?type=EXPENSE&from=2025-01-01&to=2025-12-31",

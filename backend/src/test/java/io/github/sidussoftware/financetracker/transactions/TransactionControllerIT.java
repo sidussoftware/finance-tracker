@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -330,6 +331,20 @@ class TransactionControllerIT {
         .andExpect(jsonPath("$.page.totalPages").value(2));
     api.get(URL + "?size=2&page=1").andExpect(jsonPath("$.content[*].id", contains(a, older)));
     api.get(URL).andExpect(jsonPath("$.page.size").value(50));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/transactions", "/categories", "/tags", "/positions"})
+  void listsCheckTheirPaging(String list) throws Exception {
+    api.get(list + "?size=9999")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.page.size").value(100));
+    api.get(list + "?sort=boh")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value("Ordinamento non valido."));
+    api.get(list + "?page=2147483647")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value("Pagina non valida."));
   }
 
   @Test

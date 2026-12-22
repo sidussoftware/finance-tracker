@@ -203,6 +203,27 @@ describe("SettingsPage", () => {
     expect(writes()[0][0]).toBe("DELETE");
   });
 
+  it("keeps the focus in the list after a delete, refused or not", async () => {
+    let refuse = true;
+    let categories = [casa, regali, stipendio];
+    server(
+      () =>
+        refuse
+          ? jsonResponse(409, { status: 409, detail: "No." })
+          : jsonResponse(204),
+      () => categories,
+    );
+    const user = await open();
+    const edit = (name: string) =>
+      screen.getByRole("button", { name: `Modifica ${name}` });
+    await user.click(screen.getByRole("button", { name: "Elimina Regali" }));
+    await waitFor(() => expect(edit("Regali")).toHaveFocus());
+    refuse = false;
+    categories = [casa, stipendio];
+    await user.click(screen.getByRole("button", { name: "Elimina Regali" }));
+    await waitFor(() => expect(edit("Casa")).toHaveFocus());
+  });
+
   it("has no axe violations", async () => {
     server();
     const user = await open();

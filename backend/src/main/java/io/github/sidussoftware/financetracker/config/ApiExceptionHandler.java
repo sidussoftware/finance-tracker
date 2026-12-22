@@ -2,6 +2,8 @@ package io.github.sidussoftware.financetracker.config;
 
 import java.util.List;
 import java.util.Map;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -42,6 +44,23 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(BadRequestException.class)
   ProblemDetail badRequest(BadRequestException e) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+  }
+
+  /** An unknown {@code sort} field: the queries of the repositories are checked at startup. */
+  @ExceptionHandler(PropertyReferenceException.class)
+  ProblemDetail unknownSort() {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Ordinamento non valido.");
+  }
+
+  /**
+   * A {@code page} whose first row is beyond an int; any other misuse is our bug and stays a 500.
+   */
+  @ExceptionHandler(InvalidDataAccessApiUsageException.class)
+  ProblemDetail pageTooFar(InvalidDataAccessApiUsageException e) {
+    if (!String.valueOf(e.getMessage()).startsWith("Page offset exceeds")) {
+      throw e;
+    }
+    return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Pagina non valida.");
   }
 
   @ExceptionHandler(FieldErrorsException.class)

@@ -130,7 +130,7 @@ describe("TransactionsPage", () => {
 
   it("ignores what is not a type or a page in the URL", async () => {
     server();
-    open("/movimenti?type=boh&page=-1");
+    open("/movimenti?type=boh&page=2147483647");
     await rows();
     expect(lists()).toEqual(["page=0"]);
   });
@@ -165,11 +165,61 @@ describe("TransactionsPage", () => {
     server((query) => pageOf([groceries], Number(query.get("page")), 3));
     const user = open();
     expect(await screen.findByText("Pagina 1 di 3")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Precedente" })).toBeDisabled();
+    const previous = screen.getByRole("button", { name: "Precedente" });
+    expect(previous).toHaveAttribute("aria-disabled", "true");
+    await user.click(previous);
     await user.click(screen.getByRole("button", { name: "Successiva" }));
     expect(await screen.findByText("Pagina 2 di 3")).toBeInTheDocument();
     expect(lists()).toEqual(["page=0", "page=1"]);
     expect(screen.getByTestId("url")).toHaveTextContent("?page=1");
+  });
+
+  it("keeps the focus on the button that reached the last page", async () => {
+    server((query) => pageOf([groceries], Number(query.get("page")), 2));
+    const user = open();
+    await screen.findByText("Pagina 1 di 2");
+    const next = screen.getByRole("button", { name: "Successiva" });
+    await user.click(next);
+    await screen.findByText("Pagina 2 di 2");
+    expect(next).toHaveFocus();
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    expect(next).toBeEnabled();
+    await user.click(next);
+    expect(lists()).toEqual(["page=0", "page=1"]);
+  });
+
+  it("limits the date filters to years of four digits", async () => {
+    server();
+    open();
+    await rows();
+    for (const name of ["Dal", "Al"]) {
+      expect(screen.getByLabelText(name)).toHaveAttribute("min", "1999-01-01");
+      expect(screen.getByLabelText(name)).toHaveAttribute("max", "9999-12-31");
+    }
+  });
+
+  it("gives the focus to the next row after a delete, or to the title", async () => {
+    let left = [salary, groceries];
+    server(() => pageOf(left));
+    confirmMock.mockReturnValue(true);
+    const user = open();
+    await rows();
+    left = [groceries];
+    await user.click(
+      screen.getByRole("button", { name: /^Elimina .*Stipendio/ }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /^Modifica .*Spesa/ }),
+      ).toHaveFocus(),
+    );
+    expect(await rows()).toHaveLength(1);
+    left = [];
+    await user.click(screen.getByRole("button", { name: /^Elimina .*Spesa/ }));
+    await screen.findByText("Nessun movimento.");
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Movimenti" })).toHaveFocus(),
+    );
   });
 
   it("goes back when the page no longer exists", async () => {
@@ -241,6 +291,7 @@ describe("TransactionsPage", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Togli i filtri" }));
     expect(await screen.findByText("Nessun movimento.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Movimenti" })).toHaveFocus();
     expect(
       screen.queryByRole("button", { name: "Togli i filtri" }),
     ).not.toBeInTheDocument();
