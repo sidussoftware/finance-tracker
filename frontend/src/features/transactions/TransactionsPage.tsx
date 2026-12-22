@@ -164,7 +164,7 @@ function Row({
 }) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-      <div className="min-w-0 grow basis-52">
+      <div className="min-w-0 grow basis-28">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
           <span className="wrap-anywhere">{t.category.name}</span>
           {t.tags.map((tag) => (
@@ -178,7 +178,7 @@ function Row({
           <p className="mt-0.5 text-sm wrap-anywhere text-ink-2">{t.note}</p>
         )}
       </div>
-      <div className="text-right tabular-nums">
+      <div className="ml-auto text-right tabular-nums">
         <p
           className={`font-medium ${t.type === "INCOME" ? "text-good" : "text-ink"}`}
         >

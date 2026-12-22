@@ -123,7 +123,7 @@ export function EmptyState({ children }: { children: ReactNode }) {
 
 export function Badge({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-ink-2">
+    <span className="inline-flex max-w-full items-center rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium wrap-anywhere text-ink-2">
       {children}
     </span>
   );

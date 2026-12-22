@@ -8,7 +8,7 @@ about other people is collected. There is therefore no public privacy policy, da
 deletion (design: *Privacy*).
 
 Controller: the owner (private use)
-Last reviewed: 2026-12-20
+Last reviewed: 2026-12-22
 
 ## Processing activities
 
