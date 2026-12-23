@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { fieldError, formError } from "../../api/errors";
 import { Field } from "../../components/Field";
-import { useFocusBack } from "../../components/useFocusBack";
+import { focusAfterDelete, useFocusBack } from "../../components/useFocusBack";
 import {
   Badge,
   Button,
@@ -183,7 +183,7 @@ export function PositionsPage() {
 
   function onDelete(position: Position) {
     if (window.confirm(`Eliminare la posizione ${position.name}?`))
-      remove.mutate(position.id);
+      remove.mutate(position.id, focusAfterDelete(position.id));
   }
 
   function row(position: Position) {

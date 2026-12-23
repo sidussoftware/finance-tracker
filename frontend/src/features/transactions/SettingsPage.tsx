@@ -12,7 +12,7 @@ import {
   Modal,
   PageHeader,
 } from "../../components/ui";
-import { useFocusBack } from "../../components/useFocusBack";
+import { focusAfterDelete, useFocusBack } from "../../components/useFocusBack";
 import {
   useCategories,
   useDeleteCategory,
@@ -247,7 +247,7 @@ function Categories() {
                 onEdit={setEditingId}
                 onDelete={({ id, name }) => {
                   if (window.confirm(`Eliminare la categoria ${name}?`))
-                    remove.mutate(id);
+                    remove.mutate(id, focusAfterDelete(id));
                 }}
               />
             </div>
@@ -304,7 +304,7 @@ function Tags() {
         ? ` Verrà tolta da ${countText(transactionCount)}.`
         : "";
     if (window.confirm(`Eliminare l'etichetta ${name}?${used}`))
-      remove.mutate(id);
+      remove.mutate(id, focusAfterDelete(id));
   }
 
   return (

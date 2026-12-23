@@ -34,6 +34,7 @@ spring:
     web:
       pageable:
         max-page-size: 100
+        serialization-mode: via-dto # {content, page: {size, number, totalElements, totalPages}} (07)
 
 server:
   forward-headers-strategy: native # behind Nginx (05)

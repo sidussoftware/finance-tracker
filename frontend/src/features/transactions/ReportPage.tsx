@@ -2,6 +2,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Field } from "../../components/Field";
+import { PeriodFields } from "../../components/PeriodFields";
 import { ShareChart } from "../../components/ShareChart";
 import { TableScroll } from "../../components/TableScroll";
 import {
@@ -50,27 +51,6 @@ function Report<T>({
   return query.isPending ? <Loading /> : children(query.data);
 }
 
-function PeriodFields({
-  period,
-  onChange,
-}: {
-  period: Period;
-  onChange: (period: Period) => void;
-}) {
-  return (["from", "to"] as const).map((name) => (
-    <Field key={name} label={name === "from" ? "Dal" : "Al"}>
-      {(attrs) => (
-        <input
-          {...attrs}
-          type="date"
-          value={period[name]}
-          onChange={(e) => onChange({ ...period, [name]: e.target.value })}
-        />
-      )}
-    </Field>
-  ));
-}
-
 function Totals({ report }: { report: MonthlyReport }) {
   const totals = [
     ["Entrate", formatChf(report.incomeChf)],
@@ -104,7 +84,7 @@ function Monthly({
       <div className="mb-5 flex items-center gap-2">
         <Button
           aria-label="Anno precedente"
-          disabled={year <= FIRST_YEAR}
+          aria-disabled={year <= FIRST_YEAR}
           onClick={() => onYear(year - 1)}
         >
           <ChevronLeft className="size-4" aria-hidden />
@@ -114,7 +94,7 @@ function Monthly({
         </p>
         <Button
           aria-label="Anno successivo"
-          disabled={year >= Number(today().slice(0, 4))}
+          aria-disabled={year >= Number(today().slice(0, 4))}
           onClick={() => onYear(year + 1)}
         >
           <ChevronRight className="size-4" aria-hidden />
@@ -148,7 +128,10 @@ function ByCategory({
   return (
     <Card title="Per categoria">
       <div className="mb-5 grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-3">
-        <PeriodFields period={period} onChange={onPeriod} />
+        <PeriodFields
+          {...period}
+          onChange={(change) => onPeriod({ ...period, ...change })}
+        />
         <Field label="Tipo">
           {(attrs) => (
             <select
@@ -194,7 +177,10 @@ function ByTag() {
   return (
     <Card title="Per etichetta">
       <div className="mb-5 grid max-w-sm grid-cols-2 gap-3">
-        <PeriodFields period={period} onChange={setPeriod} />
+        <PeriodFields
+          {...period}
+          onChange={(change) => setPeriod({ ...period, ...change })}
+        />
       </div>
       <Report query={query} period={period}>
         {(report) =>

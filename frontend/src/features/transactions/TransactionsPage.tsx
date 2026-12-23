@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { formError } from "../../api/errors";
 import { Field } from "../../components/Field";
+import { PeriodFields } from "../../components/PeriodFields";
 import {
   Badge,
   Button,
@@ -14,7 +15,11 @@ import {
   Modal,
   PageHeader,
 } from "../../components/ui";
-import { useFocusBack } from "../../components/useFocusBack";
+import {
+  focusAfterDelete,
+  focusTitle,
+  useFocusBack,
+} from "../../components/useFocusBack";
 import { formatChf, formatDate, formatSignedAmount } from "../../format";
 import { RatesAsOf } from "../currencies/RatesAsOf";
 import {
@@ -45,9 +50,12 @@ function readFilter(params: URLSearchParams): TransactionFilter {
   return filter;
 }
 
+/** Far beyond any real page; the server refuses the numbers it can't count to. */
+const MAX_PAGE = 1_000_000;
+
 function readPage(params: URLSearchParams) {
   const page = Number(params.get("page"));
-  return Number.isInteger(page) && page > 0 ? page : 0;
+  return Number.isInteger(page) && page > 0 && page <= MAX_PAGE ? page : 0;
 }
 
 const amountText = (t: Transaction) =>
@@ -73,18 +81,11 @@ function Filters({
         aria-label="Filtri"
         className="grid grid-cols-2 items-end gap-3 lg:grid-cols-5"
       >
-        {(["from", "to"] as const).map((name) => (
-          <Field key={name} label={name === "from" ? "Dal" : "Al"}>
-            {(attrs) => (
-              <input
-                {...attrs}
-                type="date"
-                value={filter[name] ?? ""}
-                onChange={(e) => set({ [name]: e.target.value })}
-              />
-            )}
-          </Field>
-        ))}
+        <PeriodFields
+          from={filter.from ?? ""}
+          to={filter.to ?? ""}
+          onChange={set}
+        />
         <Field label="Tipo">
           {(attrs) => (
             <select
@@ -144,7 +145,14 @@ function Filters({
       </search>
       {Object.keys(filter).length > 0 && (
         <div className="mt-3 flex justify-end">
-          <Button onClick={() => onChange({})}>Togli i filtri</Button>
+          <Button
+            onClick={() => {
+              onChange({});
+              focusTitle();
+            }}
+          >
+            Togli i filtri
+          </Button>
         </div>
       )}
     </Card>
@@ -241,7 +249,8 @@ export function TransactionsPage() {
   });
 
   function onDelete(t: Transaction) {
-    if (window.confirm(`Eliminare ${describe(t)}?`)) remove.mutate(t.id);
+    if (window.confirm(`Eliminare ${describe(t)}?`))
+      remove.mutate(t.id, focusAfterDelete(t.id));
   }
 
   return (
@@ -289,7 +298,7 @@ export function TransactionsPage() {
                 className="mt-6 flex items-center justify-between gap-3"
               >
                 <Button
-                  disabled={page === 0}
+                  aria-disabled={page === 0}
                   onClick={() => goTo(filter, page - 1, false)}
                 >
                   Precedente
@@ -298,7 +307,7 @@ export function TransactionsPage() {
                   Pagina {page + 1} di {totalPages}
                 </p>
                 <Button
-                  disabled={page >= totalPages - 1}
+                  aria-disabled={page >= totalPages - 1}
                   onClick={() => goTo(filter, page + 1, false)}
                 >
                   Successiva

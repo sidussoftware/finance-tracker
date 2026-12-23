@@ -11,7 +11,7 @@ import { Link } from "react-router";
 type Variant = "primary" | "secondary" | "danger";
 
 const BUTTON =
-  "inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
@@ -20,6 +20,7 @@ const VARIANTS: Record<Variant, string> = {
   danger: "border-line bg-surface text-bad hover:bg-bad-soft",
 };
 
+/** `aria-disabled` instead of `disabled` keeps the focus on a button that its own click turns off. */
 export function Button({
   variant = "secondary",
   ...props
@@ -28,6 +29,7 @@ export function Button({
     <button
       type="button"
       {...props}
+      onClick={props["aria-disabled"] ? undefined : props.onClick}
       className={`${BUTTON} ${VARIANTS[variant]}`}
     />
   );
@@ -78,7 +80,13 @@ export function PageHeader({
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+      <h1
+        id="page-title"
+        tabIndex={-1}
+        className="text-xl font-semibold tracking-tight"
+      >
+        {title}
+      </h1>
       {actions && (
         <div className="flex flex-wrap items-end gap-2">{actions}</div>
       )}
