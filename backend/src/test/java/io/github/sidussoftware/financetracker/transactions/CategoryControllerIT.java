@@ -11,21 +11,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import io.github.sidussoftware.financetracker.TestcontainersConfiguration;
+import io.github.sidussoftware.financetracker.IntegrationTest;
+import io.github.sidussoftware.financetracker.TestApi;
+import java.sql.Timestamp;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class CategoryControllerIT {
 
   private static final String URL = "/categories";
@@ -88,6 +84,25 @@ class CategoryControllerIT {
     api.delete(URL + "/" + id).andExpect(status().isNoContent());
     api.put(URL + "/" + id, json("Cane", "EXPENSE")).andExpect(status().isNotFound());
     api.delete(URL + "/" + id).andExpect(status().isNotFound());
+  }
+
+  @Test
+  void aChangeMovesOnlyUpdatedAt() throws Exception {
+    String id = api.create(URL, json("Animali", "EXPENSE"));
+    Map<String, Object> created = timestamps(id);
+    api.put(URL + "/" + id, json("Cane", "EXPENSE")).andExpect(status().isOk());
+
+    Map<String, Object> changed = timestamps(id);
+    assertThat(changed.get("created_at")).isEqualTo(created.get("created_at"));
+    assertThat((Timestamp) changed.get("updated_at"))
+        .isAfter((Timestamp) created.get("updated_at"));
+  }
+
+  private Map<String, Object> timestamps(String id) {
+    return jdbc.sql("select created_at, updated_at from categories where id = cast(:id as uuid)")
+        .param("id", id)
+        .query()
+        .singleRow();
   }
 
   @Test

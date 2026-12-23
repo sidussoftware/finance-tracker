@@ -2,21 +2,15 @@ package io.github.sidussoftware.financetracker.config;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import io.github.sidussoftware.financetracker.TestcontainersConfiguration;
+import io.github.sidussoftware.financetracker.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class SpaControllerIT {
 
   @Autowired MockMvc mvc;
@@ -46,6 +40,20 @@ class SpaControllerIT {
   @Test
   void apiIsNotForwarded() throws Exception {
     mvc.perform(get("/api/v1/unknown")).andExpect(status().isUnauthorized());
+  }
+
+  /** The browser keeps the files and asks if they changed, instead of downloading them again. */
+  @Test
+  void filesAreRevalidatedNotDownloadedAgain() throws Exception {
+    var modified =
+        mvc.perform(get("/file.txt"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Cache-Control", "no-cache"))
+            .andReturn()
+            .getResponse()
+            .getHeader("Last-Modified");
+    mvc.perform(get("/file.txt").header("If-Modified-Since", modified))
+        .andExpect(status().isNotModified());
   }
 
   @Test

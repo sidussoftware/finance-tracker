@@ -1,37 +1,23 @@
 package io.github.sidussoftware.financetracker.networth;
 
-import static io.github.sidussoftware.financetracker.TestLogin.login;
-import static io.github.sidussoftware.financetracker.TestLogin.realCsrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.nullValue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import io.github.sidussoftware.financetracker.TestcontainersConfiguration;
-import jakarta.servlet.http.Cookie;
+import io.github.sidussoftware.financetracker.IntegrationTest;
+import io.github.sidussoftware.financetracker.TestApi;
 import java.time.Clock;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class MonthIT {
 
   static final String UBS = "019b0000-0000-7000-8000-000000000001";
@@ -41,20 +27,17 @@ class MonthIT {
   @TestBean Clock clock;
 
   static Clock clock() {
-    return Clock.fixed(
-        ZonedDateTime.of(2026, 12, 1, 9, 0, 0, 0, ZoneId.of("Europe/Zurich")).toInstant(),
-        ZoneId.of("Europe/Zurich"));
+    return TestApi.clockAt("2026-12-01");
   }
 
   @Autowired MockMvc mvc;
   @Autowired JdbcClient jdbc;
 
-  private Cookie session;
+  private TestApi api;
 
   @BeforeEach
   void setUp() throws Exception {
-    jdbc.sql("delete from position_values").update();
-    jdbc.sql("delete from positions").update();
+    api = new TestApi(mvc, jdbc);
     jdbc.sql("delete from exchange_rates").update();
     jdbc.sql(
             """
@@ -75,20 +58,14 @@ class MonthIT {
         .param("vwce", VWCE)
         .param("apple", APPLE)
         .update();
-    session = login(mvc);
   }
 
   private ResultActions save(String month, String values) throws Exception {
-    return mvc.perform(
-        put("/api/v1/net-worth/months/" + month)
-            .cookie(session)
-            .with(realCsrf(mvc))
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"values\":[" + values + "]}"));
+    return api.put("/net-worth/months/" + month, "{\"values\":[" + values + "]}");
   }
 
   private ResultActions read(String month) throws Exception {
-    return mvc.perform(get("/api/v1/net-worth/months/" + month).cookie(session));
+    return api.get("/net-worth/months/" + month);
   }
 
   private static String total(String position, String value) {

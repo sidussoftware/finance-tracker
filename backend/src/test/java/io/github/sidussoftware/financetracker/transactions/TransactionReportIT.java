@@ -1,9 +1,9 @@
 package io.github.sidussoftware.financetracker.transactions;
 
-import static io.github.sidussoftware.financetracker.transactions.TestApi.RIMBORSI;
-import static io.github.sidussoftware.financetracker.transactions.TestApi.SPESA;
-import static io.github.sidussoftware.financetracker.transactions.TestApi.STIPENDIO;
-import static io.github.sidussoftware.financetracker.transactions.TestApi.VIAGGI;
+import static io.github.sidussoftware.financetracker.TestApi.RIMBORSI;
+import static io.github.sidussoftware.financetracker.TestApi.SPESA;
+import static io.github.sidussoftware.financetracker.TestApi.STIPENDIO;
+import static io.github.sidussoftware.financetracker.TestApi.VIAGGI;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.everyItem;
@@ -13,30 +13,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import io.github.sidussoftware.financetracker.TestcontainersConfiguration;
-import io.github.sidussoftware.financetracker.rates.ExchangeRate;
+import io.github.sidussoftware.financetracker.IntegrationTest;
+import io.github.sidussoftware.financetracker.TestApi;
 import io.github.sidussoftware.financetracker.rates.ExchangeRateTestData;
-import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class TransactionReportIT {
 
   private static final String URL = "/transaction-reports";
@@ -44,9 +33,7 @@ class TransactionReportIT {
   @TestBean Clock clock;
 
   static Clock clock() {
-    return Clock.fixed(
-        ZonedDateTime.of(2026, 12, 10, 9, 0, 0, 0, ZoneId.of("Europe/Zurich")).toInstant(),
-        ZoneId.of("Europe/Zurich"));
+    return TestApi.clockAt("2026-12-10");
   }
 
   @Autowired MockMvc mvc;
@@ -57,17 +44,7 @@ class TransactionReportIT {
   @BeforeEach
   void setUp() throws Exception {
     api = new TestApi(mvc, jdbc);
-    ExchangeRateTestData.replaceAll(
-        jdbc,
-        List.of(
-            rate("2026-11-02", "CHF", "0.93"),
-            rate("2026-11-02", "USD", "1.04"),
-            rate("2026-12-01", "CHF", "0.95"),
-            rate("2026-12-01", "USD", "1.00")));
-  }
-
-  private static ExchangeRate rate(String date, String currency, String rate) {
-    return new ExchangeRate(LocalDate.parse(date), currency, new BigDecimal(rate));
+    ExchangeRateTestData.novemberAndDecember(jdbc);
   }
 
   private void insertSample() throws Exception {

@@ -1,12 +1,13 @@
-package io.github.sidussoftware.financetracker.transactions;
+package io.github.sidussoftware.financetracker;
 
-import static io.github.sidussoftware.financetracker.TestLogin.login;
-import static io.github.sidussoftware.financetracker.TestLogin.realCsrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -14,45 +15,56 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** The API as the logged-in owner, on a database without transactions, tags and own categories. */
-final class TestApi {
+/**
+ * The API as the logged-in owner, on a database without transactions, tags, own categories and
+ * positions.
+ */
+public final class TestApi {
 
-  static final String STIPENDIO = "019b5000-0000-7000-8000-000000000012";
-  static final String RIMBORSI = "019b5000-0000-7000-8000-000000000013";
-  static final String SPESA = "019b5000-0000-7000-8000-000000000002";
-  static final String VIAGGI = "019b5000-0000-7000-8000-000000000008";
+  public static final String STIPENDIO = "019b5000-0000-7000-8000-000000000012";
+  public static final String RIMBORSI = "019b5000-0000-7000-8000-000000000013";
+  public static final String SPESA = "019b5000-0000-7000-8000-000000000002";
+  public static final String VIAGGI = "019b5000-0000-7000-8000-000000000008";
+
+  /** The app's clock, stopped in the morning of the given day. */
+  public static Clock clockAt(String date) {
+    ZoneId zone = ZoneId.of("Europe/Zurich");
+    return Clock.fixed(LocalDate.parse(date).atTime(9, 0).atZone(zone).toInstant(), zone);
+  }
 
   private final MockMvc mvc;
   private final JdbcClient jdbc;
   private final Cookie session;
 
-  TestApi(MockMvc mvc, JdbcClient jdbc) throws Exception {
+  public TestApi(MockMvc mvc, JdbcClient jdbc) throws Exception {
     this.mvc = mvc;
     this.jdbc = jdbc;
+    jdbc.sql("delete from position_values").update();
+    jdbc.sql("delete from positions").update();
     jdbc.sql("delete from transactions").update();
     jdbc.sql("delete from tags").update();
     jdbc.sql("delete from categories where id::text not like '019b5000%'").update();
-    this.session = login(mvc);
+    this.session = TestLogin.login(mvc);
   }
 
-  ResultActions get(String path) throws Exception {
+  public ResultActions get(String path) throws Exception {
     return mvc.perform(request(HttpMethod.GET, "/api/v1" + path).cookie(session));
   }
 
-  ResultActions post(String path, String json) throws Exception {
+  public ResultActions post(String path, String json) throws Exception {
     return write(HttpMethod.POST, path, json);
   }
 
-  ResultActions put(String path, String json) throws Exception {
+  public ResultActions put(String path, String json) throws Exception {
     return write(HttpMethod.PUT, path, json);
   }
 
-  ResultActions delete(String path) throws Exception {
+  public ResultActions delete(String path) throws Exception {
     return write(HttpMethod.DELETE, path, "");
   }
 
   /** Posts a valid body and returns the new id. */
-  String create(String path, String json) throws Exception {
+  public String create(String path, String json) throws Exception {
     return JsonPath.read(
         post(path, json)
             .andExpect(status().isCreated())
@@ -66,13 +78,13 @@ final class TestApi {
     return mvc.perform(
         request(method, "/api/v1" + path)
             .cookie(session)
-            .with(realCsrf(mvc))
+            .with(TestLogin.realCsrf(mvc))
             .contentType(MediaType.APPLICATION_JSON)
             .content(json));
   }
 
   /** Stores a transaction straight in the database, without the rules of the API. */
-  String insertTransaction(
+  public String insertTransaction(
       String categoryId, String date, String amount, String currency, String... tagIds) {
     UUID id = UUID.randomUUID();
     jdbc.sql(
@@ -95,7 +107,7 @@ final class TestApi {
     return id.toString();
   }
 
-  long count(String table) {
+  public long count(String table) {
     return jdbc.sql("select count(*) from " + table).query(Long.class).single();
   }
 }

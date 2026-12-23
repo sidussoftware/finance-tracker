@@ -8,16 +8,6 @@ import org.springframework.data.jpa.repository.Query;
 
 interface TagRepository extends JpaRepository<Tag, UUID> {
 
-  /** Whether a tag other than {@code id} (null: any) has this name, ignoring case. */
-  @Query(
-      value =
-          """
-          select exists (select 1 from tags
-                          where lower(name) = lower(:name) and id is distinct from cast(:id as uuid))
-          """,
-      nativeQuery = true)
-  boolean nameExists(String name, UUID id);
-
   @Query(
       value =
           """

@@ -13,8 +13,6 @@ class AppPropertiesTest {
   private static List<String> invalidProperties(String passwordHash) {
     var properties =
         new AppProperties(
-            "http://localhost",
-            "http://localhost",
             new AppProperties.Owner("owner", passwordHash),
             new AppProperties.Ecb(false, "http://ecb.test"));
     return Validation.buildDefaultValidatorFactory().getValidator().validate(properties).stream()

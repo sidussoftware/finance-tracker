@@ -12,7 +12,6 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -20,8 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class PositionService {
-
-  static final String DUPLICATE_NAME = "Esiste già una posizione con questo nome.";
 
   private final PositionRepository positions;
   private final ExchangeRateRepository rates;
@@ -46,11 +43,8 @@ class PositionService {
   @Transactional
   PositionResponse create(CreatePositionRequest request) {
     String name = request.name().strip();
-    if (positions.nameExists(name)) {
-      throw new ConflictException(DUPLICATE_NAME);
-    }
     Position position = new Position(name, request.type(), request.currency());
-    return toResponse(saveCheckingName(position), false);
+    return toResponse(positions.saveAndFlush(position), false);
   }
 
   @Transactional
@@ -72,11 +66,8 @@ class PositionService {
       throw new ConflictException(
           "Tipo e valuta non si possono cambiare: la posizione ha già dei valori.");
     }
-    if (positions.nameExistsForOther(name, id)) {
-      throw new ConflictException(DUPLICATE_NAME);
-    }
     position.update(name, request.type(), request.currency(), request.archived());
-    return toResponse(saveCheckingName(position), hasValues);
+    return toResponse(positions.saveAndFlush(position), hasValues);
   }
 
   @Transactional
@@ -86,18 +77,6 @@ class PositionService {
       throw new ConflictException("La posizione ha dei valori: archiviala invece di cancellarla.");
     }
     positions.delete(position);
-  }
-
-  /** The unique index also catches two concurrent saves of the same name. */
-  private Position saveCheckingName(Position position) {
-    try {
-      return positions.saveAndFlush(position);
-    } catch (DataIntegrityViolationException e) {
-      if (String.valueOf(e.getMessage()).contains("uq_positions_name")) {
-        throw new ConflictException(DUPLICATE_NAME);
-      }
-      throw e;
-    }
   }
 
   private static PositionResponse toResponse(Position p, boolean hasValues) {

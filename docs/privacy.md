@@ -36,7 +36,6 @@ The daily ECB exchange-rate download sends no personal data.
 |-----------|---------|---------------|----------------|-----|
 | Hetzner Online GmbH | Hosting | Germany / Finland | EU: adequate | Signed in the console on <date> (owner, at server setup) |
 | Infomaniak Network SA (Swiss Backup) | Encrypted backups (restic) | Switzerland | No transfer | Signed in the console on <date> (owner, at server setup) |
-| Sentry (if enabled) | Error tracking, `send-default-pii: false` | EU region | Adequate | <link> |
 | GitHub | Source code (no personal data) | USA | DPF | — |
 
 ## Technical and organizational measures

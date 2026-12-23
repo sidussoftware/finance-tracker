@@ -9,16 +9,6 @@ import org.springframework.data.jpa.repository.Query;
 interface PositionRepository extends JpaRepository<Position, UUID> {
 
   @Query(
-      value = "select count(*) > 0 from positions where lower(name) = lower(:name)",
-      nativeQuery = true)
-  boolean nameExists(String name);
-
-  @Query(
-      value = "select count(*) > 0 from positions where lower(name) = lower(:name) and id <> :id",
-      nativeQuery = true)
-  boolean nameExistsForOther(String name, UUID id);
-
-  @Query(
       value = "select exists (select 1 from position_values where position_id = :id)",
       nativeQuery = true)
   boolean hasValues(UUID id);

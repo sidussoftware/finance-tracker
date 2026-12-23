@@ -1,22 +1,17 @@
 package io.github.sidussoftware.financetracker.networth;
 
-import static io.github.sidussoftware.financetracker.TestLogin.login;
-import static io.github.sidussoftware.financetracker.TestLogin.realCsrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsInAnyOrder;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import io.github.sidussoftware.financetracker.TestcontainersConfiguration;
+import io.github.sidussoftware.financetracker.IntegrationTest;
+import io.github.sidussoftware.financetracker.TestApi;
 import io.github.sidussoftware.financetracker.rates.ExchangeRate;
 import io.github.sidussoftware.financetracker.rates.ExchangeRateTestData;
-import jakarta.servlet.http.Cookie;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -25,74 +20,38 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class PositionControllerIT {
+
+  private static final String URL = "/positions";
 
   @Autowired MockMvc mvc;
   @Autowired JdbcClient jdbc;
 
-  private Cookie session;
+  private TestApi api;
 
   @BeforeEach
   void setUp() throws Exception {
-    jdbc.sql("delete from position_values").update();
-    jdbc.sql("delete from positions").update();
+    api = new TestApi(mvc, jdbc);
     LocalDate yesterday = LocalDate.now(ZoneId.of("Europe/Zurich")).minusDays(1);
     ExchangeRateTestData.replaceAll(
         jdbc,
         List.of(
             new ExchangeRate(yesterday, "CHF", new BigDecimal("0.93")),
             new ExchangeRate(yesterday, "USD", new BigDecimal("1.04"))));
-    session = login(mvc);
-  }
-
-  private ResultActions create(String json) throws Exception {
-    return mvc.perform(
-        post("/api/v1/positions")
-            .cookie(session)
-            .with(realCsrf(mvc))
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(json));
   }
 
   private String createId(String name, String type, String currency) throws Exception {
-    String body =
-        create(
-                """
-                {"name":"%s","type":"%s","currency":"%s"}\
-                """
-                    .formatted(name, type, currency))
-            .andExpect(status().isCreated())
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
-    return JsonPath.read(body, "$.id");
-  }
-
-  private ResultActions update(String id, String json) throws Exception {
-    return mvc.perform(
-        put("/api/v1/positions/" + id)
-            .cookie(session)
-            .with(realCsrf(mvc))
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(json));
-  }
-
-  private ResultActions remove(String id) throws Exception {
-    return mvc.perform(delete("/api/v1/positions/" + id).cookie(session).with(realCsrf(mvc)));
+    return api.create(
+        URL,
+        """
+        {"name":"%s","type":"%s","currency":"%s"}\
+        """
+            .formatted(name, type, currency));
   }
 
   private void insertValue(String positionId) {
@@ -108,7 +67,8 @@ class PositionControllerIT {
   @Test
   void createsAndListsPositions() throws Exception {
     String body =
-        create(
+        api.post(
+                URL,
                 """
                 {"name":" VWCE ","type":"ETF","currency":"EUR"}\
                 """)
@@ -125,7 +85,7 @@ class PositionControllerIT {
             .getContentAsString();
     String id = JsonPath.read(body, "$.id");
 
-    mvc.perform(get("/api/v1/positions").cookie(session))
+    api.get(URL)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.content[0].id").value(id))
         .andExpect(jsonPath("$.content[0].name").value("VWCE"))
@@ -135,7 +95,8 @@ class PositionControllerIT {
   @Test
   void createReturnsLocation() throws Exception {
     String location =
-        create(
+        api.post(
+                URL,
                 """
                 {"name":"UBS","type":"CONTO","currency":"CHF"}\
                 """)
@@ -143,11 +104,7 @@ class PositionControllerIT {
             .andReturn()
             .getResponse()
             .getHeader("Location");
-    String body =
-        mvc.perform(get("/api/v1/positions").cookie(session))
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
+    String body = api.get(URL).andReturn().getResponse().getContentAsString();
     assertThat(location).isEqualTo("/api/v1/positions/" + JsonPath.read(body, "$.content[0].id"));
   }
 
@@ -155,7 +112,8 @@ class PositionControllerIT {
   void rejectsDuplicateNameIgnoringCase() throws Exception {
     createId("UBS", "CONTO", "CHF");
 
-    create(
+    api.post(
+            URL,
             """
             {"name":"ubs","type":"CONTO","currency":"CHF"}\
             """)
@@ -164,15 +122,31 @@ class PositionControllerIT {
   }
 
   @Test
+  void rejectsRenamingToATakenName() throws Exception {
+    createId("UBS", "CONTO", "CHF");
+    String other = createId("Raiffeisen", "CONTO", "CHF");
+
+    api.put(
+            URL + "/" + other,
+            """
+            {"name":"ubs","type":"CONTO","currency":"CHF","archived":false,"version":0}\
+            """)
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.detail").value("Esiste già una posizione con questo nome."));
+  }
+
+  @Test
   void rejectsBlankNameAndUnknownCurrency() throws Exception {
-    create(
+    api.post(
+            URL,
             """
             {"name":"","type":"CONTO","currency":"RUB"}\
             """)
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.errors[*].field", containsInAnyOrder("name", "currency")));
 
-    create(
+    api.post(
+            URL,
             """
             {"name":"Rubli","type":"CONTO","currency":"RUB"}\
             """)
@@ -190,8 +164,8 @@ class PositionControllerIT {
   void renamesAndArchives() throws Exception {
     String id = createId("UBS", "CONTO", "CHF");
 
-    update(
-            id,
+    api.put(
+            URL + "/" + id,
             """
             {"name":"UBS privato","type":"CONTO","currency":"CHF","archived":true,"version":0}\
             """)
@@ -209,8 +183,8 @@ class PositionControllerIT {
         {"name":"%s","type":"CONTO","currency":"CHF","archived":false,"version":0}\
         """;
 
-    update(id, rename.formatted("UBS 1")).andExpect(status().isOk());
-    update(id, rename.formatted("UBS 2"))
+    api.put(URL + "/" + id, rename.formatted("UBS 1")).andExpect(status().isOk());
+    api.put(URL + "/" + id, rename.formatted("UBS 2"))
         .andExpect(status().isConflict())
         .andExpect(
             jsonPath("$.detail")
@@ -222,8 +196,8 @@ class PositionControllerIT {
     String id = createId("UBS", "CONTO", "CHF");
     insertValue(id);
 
-    update(
-            id,
+    api.put(
+            URL + "/" + id,
             """
             {"name":"UBS","type":"CONTO","currency":"EUR","archived":false,"version":0}\
             """)
@@ -231,14 +205,14 @@ class PositionControllerIT {
         .andExpect(
             jsonPath("$.detail")
                 .value("Tipo e valuta non si possono cambiare: la posizione ha già dei valori."));
-    update(
-            id,
+    api.put(
+            URL + "/" + id,
             """
             {"name":"UBS","type":"ALTRO","currency":"CHF","archived":false,"version":0}\
             """)
         .andExpect(status().isConflict());
-    update(
-            id,
+    api.put(
+            URL + "/" + id,
             """
             {"name":"UBS privato","type":"CONTO","currency":"CHF","archived":false,"version":0}\
             """)
@@ -252,19 +226,19 @@ class PositionControllerIT {
     String used = createId("Usata", "CONTO", "CHF");
     insertValue(used);
 
-    remove(empty).andExpect(status().isNoContent());
+    api.delete(URL + "/" + empty).andExpect(status().isNoContent());
     assertThat(
             jdbc.sql("select count(*) from positions where id = :id")
                 .param("id", UUID.fromString(empty))
                 .query(Long.class)
                 .single())
         .isZero();
-    remove(used)
+    api.delete(URL + "/" + used)
         .andExpect(status().isConflict())
         .andExpect(
             jsonPath("$.detail")
                 .value("La posizione ha dei valori: archiviala invece di cancellarla."));
-    remove(UUID.randomUUID().toString()).andExpect(status().isNotFound());
+    api.delete(URL + "/" + UUID.randomUUID().toString()).andExpect(status().isNotFound());
   }
 
   @Test
