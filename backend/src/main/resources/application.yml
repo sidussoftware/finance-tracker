@@ -24,6 +24,13 @@ spring:
   session:
     jdbc:
       initialize-schema: never # the table comes from a Flyway migration (08)
+  servlet:
+    multipart:
+      enabled: false # no uploads; the server would parse them before the login
+  web:
+    error:
+      include-stacktrace: never
+      include-message: never
   mvc:
     problemdetails:
       enabled: true
@@ -44,9 +51,6 @@ server:
         http-only: true
         secure: true
         same-site: lax
-  error:
-    include-stacktrace: never
-    include-message: never
 
 management:
   endpoints:
