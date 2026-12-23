@@ -4,7 +4,7 @@ A personal web app for one person (the owner) to track their **net worth** month
 **income and expenses**, in several currencies, with all totals in CHF (ECB exchange rates).
 
 Design: [`docs/superpowers/specs/2026-12-19-finance-tracker-design.md`](docs/superpowers/specs/2026-12-19-finance-tracker-design.md).
-Status: net worth, income and expenses are done; not released yet. CSV import comes later.
+Status: net worth, income and expenses are done. CSV import comes later.
 
 ## Tech stack
 

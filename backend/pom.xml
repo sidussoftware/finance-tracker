@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>io.github.sidussoftware</groupId>
 	<artifactId>finance-tracker</artifactId>
-	<version>0.1.0-SNAPSHOT</version>
+	<version>0.1.0</version>
 	<name>finance-tracker</name>
 	<description/>
 	<url/>

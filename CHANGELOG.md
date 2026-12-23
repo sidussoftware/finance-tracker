@@ -6,6 +6,10 @@ GitHub Release notes (see `.github/workflows/release.yml`), so write it for user
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
+First release.
+
 ### Added
 - Login for the single owner account, with the session kept across restarts.
 - Navigation: Patrimonio, Movimenti, Report, Impostazioni.
