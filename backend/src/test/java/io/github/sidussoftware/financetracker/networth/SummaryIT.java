@@ -1,32 +1,21 @@
 package io.github.sidussoftware.financetracker.networth;
 
-import static io.github.sidussoftware.financetracker.TestLogin.login;
 import static org.hamcrest.Matchers.nullValue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import io.github.sidussoftware.financetracker.TestcontainersConfiguration;
-import jakarta.servlet.http.Cookie;
+import io.github.sidussoftware.financetracker.IntegrationTest;
+import io.github.sidussoftware.financetracker.TestApi;
 import java.time.Clock;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 class SummaryIT {
 
   static final String UBS = "019b0000-0000-7000-8000-000000000001";
@@ -35,20 +24,17 @@ class SummaryIT {
   @TestBean Clock clock;
 
   static Clock clock() {
-    return Clock.fixed(
-        ZonedDateTime.of(2026, 12, 1, 9, 0, 0, 0, ZoneId.of("Europe/Zurich")).toInstant(),
-        ZoneId.of("Europe/Zurich"));
+    return TestApi.clockAt("2026-12-01");
   }
 
   @Autowired MockMvc mvc;
   @Autowired JdbcClient jdbc;
 
-  private Cookie session;
+  private TestApi api;
 
   @BeforeEach
   void setUp() throws Exception {
-    jdbc.sql("delete from position_values").update();
-    jdbc.sql("delete from positions").update();
+    api = new TestApi(mvc, jdbc);
     jdbc.sql("delete from exchange_rates").update();
     jdbc.sql(
             """
@@ -66,7 +52,6 @@ class SummaryIT {
         .param("ubs", UBS)
         .param("vwce", VWCE)
         .update();
-    session = login(mvc);
   }
 
   private void value(String position, String month, String value) {
@@ -82,7 +67,7 @@ class SummaryIT {
   }
 
   private ResultActions summary(String query) throws Exception {
-    return mvc.perform(get("/api/v1/net-worth/summary" + query).cookie(session));
+    return api.get("/net-worth/summary" + query);
   }
 
   @Test

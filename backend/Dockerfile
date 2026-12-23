@@ -20,7 +20,7 @@ RUN ./mvnw -B -q package -DskipTests
 FROM eclipse-temurin:25-jre
 # curl: used by the compose healthcheck
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* \
- && useradd --system --uid 10001 app && mkdir -p /app/uploads && chown app /app/uploads
+ && useradd --system --uid 10001 app
 USER app
 WORKDIR /app
 COPY --from=build /src/target/*.jar app.jar

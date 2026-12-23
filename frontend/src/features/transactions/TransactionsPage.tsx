@@ -224,12 +224,17 @@ export function TransactionsPage() {
   const list = useTransactions(filter, page);
   const remove = useDeleteTransaction();
   const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState<Transaction | null>(null);
+  const [editing, setEditing] = useState<Transaction>();
   const saving = useIsMutating() > 0;
   const actionError = formError(remove.error);
   const content = list.data?.content ?? [];
   const totalPages = list.data?.page.totalPages ?? 0;
   useFocusBack(editing?.id ?? null);
+
+  function close() {
+    setCreating(false);
+    setEditing(undefined);
+  }
 
   const goTo = (next: TransactionFilter, nextPage: number, replace: boolean) =>
     setParams(
@@ -319,22 +324,12 @@ export function TransactionsPage() {
         <RatesAsOf />
       </div>
       <Modal
-        title="Nuovo movimento"
-        open={creating}
+        title={editing ? "Modifica movimento" : "Nuovo movimento"}
+        open={creating || !!editing}
         busy={saving}
-        onClose={() => setCreating(false)}
+        onClose={close}
       >
-        <TransactionForm onDone={() => setCreating(false)} />
-      </Modal>
-      <Modal
-        title="Modifica movimento"
-        open={!!editing}
-        busy={saving}
-        onClose={() => setEditing(null)}
-      >
-        {editing && (
-          <TransactionForm initial={editing} onDone={() => setEditing(null)} />
-        )}
+        <TransactionForm initial={editing} onDone={close} />
       </Modal>
     </>
   );

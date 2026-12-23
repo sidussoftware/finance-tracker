@@ -7,7 +7,6 @@ import io.github.sidussoftware.financetracker.transactions.dto.CategoryResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -15,8 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class CategoryService {
-
-  private static final String DUPLICATE_NAME = "Esiste già una categoria con questo nome.";
 
   private final CategoryRepository categories;
 
@@ -35,10 +32,7 @@ class CategoryService {
   @Transactional
   CategoryResponse create(CategoryRequest request) {
     String name = request.name().strip();
-    if (categories.nameExists(request.type().name(), name, null)) {
-      throw new ConflictException(DUPLICATE_NAME);
-    }
-    return toResponse(saveCheckingName(new Category(name, request.type())), 0);
+    return toResponse(categories.saveAndFlush(new Category(name, request.type())), 0);
   }
 
   @Transactional
@@ -49,11 +43,8 @@ class CategoryService {
       throw new ConflictException("Il tipo non si può cambiare: la categoria ha dei movimenti.");
     }
     String name = request.name().strip();
-    if (categories.nameExists(request.type().name(), name, id)) {
-      throw new ConflictException(DUPLICATE_NAME);
-    }
     category.update(name, request.type());
-    return toResponse(saveCheckingName(category), count);
+    return toResponse(categories.saveAndFlush(category), count);
   }
 
   @Transactional
@@ -68,18 +59,6 @@ class CategoryService {
 
   private long count(UUID id) {
     return UsageCount.byId(categories.transactionCounts(List.of(id))).getOrDefault(id, 0L);
-  }
-
-  /** The unique index also catches two concurrent saves of the same name. */
-  private Category saveCheckingName(Category category) {
-    try {
-      return categories.saveAndFlush(category);
-    } catch (DataIntegrityViolationException ex) {
-      if (String.valueOf(ex.getMessage()).contains("uq_categories_type_name")) {
-        throw new ConflictException(DUPLICATE_NAME);
-      }
-      throw ex;
-    }
   }
 
   private static CategoryResponse toResponse(Category e, long count) {

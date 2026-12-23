@@ -1,6 +1,4 @@
 app:
-  base-url: http://localhost
-  frontend-origin: http://localhost
   owner:
     username: owner
     # bcrypt of "test-password"

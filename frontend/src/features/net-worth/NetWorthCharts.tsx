@@ -1,4 +1,5 @@
 import { Chart } from "../../components/chart";
+import { ChartTable } from "../../components/ChartTable";
 import {
   activeDot,
   amountTick,
@@ -6,11 +7,11 @@ import {
   axisProps,
   GRID,
   INK,
+  legendProps,
   monthTick,
   tooltipProps,
 } from "../../components/chartStyle";
 import { ShareChart } from "../../components/ShareChart";
-import { TableScroll } from "../../components/TableScroll";
 import {
   Area,
   AreaChart,
@@ -80,38 +81,30 @@ export function TotalChart({ months }: { months: SummaryMonth[] }) {
           />
         </AreaChart>
       </Chart>
-      <details className="mt-3 text-sm">
-        <summary className="w-fit cursor-pointer py-1 text-accent">
-          Tabella
-        </summary>
-        <TableScroll label="Totale nel tempo">
-          <table className="data-table">
-            <caption className="sr-only">Totale nel tempo</caption>
-            <thead>
-              <tr>
-                <th scope="col">Mese</th>
-                <th scope="col" className="number">
-                  Totale CHF
-                </th>
-                <th scope="col" className="number">
-                  Δ
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {months.map((m) => (
-                <tr key={m.month}>
-                  <th scope="row">{formatMonth(m.month)}</th>
-                  <td className="number">{formatChf(m.totalChf)}</td>
-                  <td className="number">
-                    {formatDelta(m.deltaChf, m.deltaPercent)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScroll>
-      </details>
+      <ChartTable title="Totale nel tempo">
+        <thead>
+          <tr>
+            <th scope="col">Mese</th>
+            <th scope="col" className="number">
+              Totale CHF
+            </th>
+            <th scope="col" className="number">
+              Δ
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {months.map((m) => (
+            <tr key={m.month}>
+              <th scope="row">{formatMonth(m.month)}</th>
+              <td className="number">{formatChf(m.totalChf)}</td>
+              <td className="number">
+                {formatDelta(m.deltaChf, m.deltaPercent)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </ChartTable>
     </figure>
   );
 }
@@ -204,13 +197,7 @@ export function ByTypeChart({ months }: { months: SummaryMonth[] }) {
             cursor={{ stroke: AXIS }}
             labelFormatter={(m) => formatMonth(String(m))}
           />
-          <Legend
-            itemSorter={null}
-            wrapperStyle={{ fontSize: "0.75rem" }}
-            formatter={(name: string) => (
-              <span style={{ color: INK }}>{name}</span>
-            )}
-          />
+          <Legend {...legendProps} />
           <EndLabels types={types} last={data.at(-1) ?? {}} />
           {types.map((type) => (
             <Area
@@ -229,41 +216,33 @@ export function ByTypeChart({ months }: { months: SummaryMonth[] }) {
           ))}
         </AreaChart>
       </Chart>
-      <details className="mt-3 text-sm">
-        <summary className="w-fit cursor-pointer py-1 text-accent">
-          Tabella
-        </summary>
-        <TableScroll label="Per tipo nel tempo">
-          <table className="data-table">
-            <caption className="sr-only">Per tipo nel tempo</caption>
-            <thead>
-              <tr>
-                <th scope="col">Mese</th>
-                {types.map((type) => (
-                  <th key={type} scope="col" className="number">
-                    {TYPE_LABELS[type]}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {months.map((m) => (
-                <tr key={m.month}>
-                  <th scope="row">{formatMonth(m.month)}</th>
-                  {types.map((type) => {
-                    const value = amount(m, type);
-                    return (
-                      <td key={type} className="number">
-                        {value === null ? "—" : formatChf(value)}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScroll>
-      </details>
+      <ChartTable title="Per tipo nel tempo">
+        <thead>
+          <tr>
+            <th scope="col">Mese</th>
+            {types.map((type) => (
+              <th key={type} scope="col" className="number">
+                {TYPE_LABELS[type]}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {months.map((m) => (
+            <tr key={m.month}>
+              <th scope="row">{formatMonth(m.month)}</th>
+              {types.map((type) => {
+                const value = amount(m, type);
+                return (
+                  <td key={type} className="number">
+                    {value === null ? "—" : formatChf(value)}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </ChartTable>
     </figure>
   );
 }

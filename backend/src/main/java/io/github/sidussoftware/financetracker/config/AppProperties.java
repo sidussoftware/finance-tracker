@@ -9,11 +9,7 @@ import org.springframework.validation.annotation.Validated;
 
 @Validated
 @ConfigurationProperties("app")
-public record AppProperties(
-    @NotBlank String baseUrl,
-    @NotBlank String frontendOrigin,
-    @Valid @NotNull Owner owner,
-    @Valid @NotNull Ecb ecb) {
+public record AppProperties(@Valid @NotNull Owner owner, @Valid @NotNull Ecb ecb) {
 
   /** The single account that can log in (spec: one owner, no users table). */
   public record Owner(

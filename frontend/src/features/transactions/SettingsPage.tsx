@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { fieldError, formError } from "../../api/errors";
 import { Field } from "../../components/Field";
+import { FormFooter } from "../../components/FormFooter";
 import {
   Button,
   Card,
@@ -52,7 +53,6 @@ function NameForm({
   onCancel: () => void;
   children?: ReactNode;
 }) {
-  const message = formError(save.error);
   return (
     <form
       aria-label={label}
@@ -73,25 +73,19 @@ function NameForm({
         )}
       </Field>
       {children}
-      {message && <ErrorAlert>{message}</ErrorAlert>}
-      <div className="flex justify-end gap-2">
-        <Button onClick={onCancel} disabled={save.isPending}>
-          Annulla
-        </Button>
-        <Button type="submit" variant="primary" disabled={save.isPending}>
-          {isNew ? "Aggiungi" : "Salva"}
-        </Button>
-      </div>
+      <FormFooter
+        save={save}
+        submitText={isNew ? "Aggiungi" : "Salva"}
+        onCancel={onCancel}
+      />
     </form>
   );
 }
 
 function CategoryForm({
-  label,
   category,
   onDone,
 }: {
-  label: string;
   category?: Category;
   onDone: () => void;
 }) {
@@ -103,7 +97,7 @@ function CategoryForm({
   const locked = !!category && category.transactionCount > 0;
   return (
     <NameForm
-      label={label}
+      label={category ? `Modifica ${category.name}` : "Nuova categoria"}
       isNew={!category}
       name={name}
       onName={setName}
@@ -138,20 +132,12 @@ function CategoryForm({
   );
 }
 
-function TagForm({
-  label,
-  tag,
-  onDone,
-}: {
-  label: string;
-  tag?: Tag;
-  onDone: () => void;
-}) {
+function TagForm({ tag, onDone }: { tag?: Tag; onDone: () => void }) {
   const save = useSaveTag();
   const [name, setName] = useState(tag?.name ?? "");
   return (
     <NameForm
-      label={label}
+      label={tag ? `Modifica ${tag.name}` : "Nuova etichetta"}
       isNew={!tag}
       name={name}
       onName={setName}
@@ -223,6 +209,11 @@ function Categories() {
   const actionError = formError(remove.error);
   useFocusBack(editingId);
 
+  function close() {
+    setCreating(false);
+    setEditingId(null);
+  }
+
   return (
     <Card title="Categorie">
       <div className="flex flex-col gap-4">
@@ -261,29 +252,12 @@ function Categories() {
         </div>
       </div>
       <Modal
-        title="Nuova categoria"
-        open={creating}
+        title={editing ? `Modifica ${editing.name}` : "Nuova categoria"}
+        open={creating || !!editing}
         busy={saving}
-        onClose={() => setCreating(false)}
+        onClose={close}
       >
-        <CategoryForm
-          label="Nuova categoria"
-          onDone={() => setCreating(false)}
-        />
-      </Modal>
-      <Modal
-        title={`Modifica ${editing?.name}`}
-        open={!!editing}
-        busy={saving}
-        onClose={() => setEditingId(null)}
-      >
-        {editing && (
-          <CategoryForm
-            label={`Modifica ${editing.name}`}
-            category={editing}
-            onDone={() => setEditingId(null)}
-          />
-        )}
+        <CategoryForm category={editing} onDone={close} />
       </Modal>
     </Card>
   );
@@ -297,6 +271,11 @@ function Tags() {
   const editing = tags.data?.find((t) => t.id === editingId);
   const saving = useIsMutating() > 0;
   const actionError = formError(remove.error);
+
+  function close() {
+    setCreating(false);
+    setEditingId(null);
+  }
 
   function onDelete({ id, name, transactionCount }: Item) {
     const used =
@@ -337,26 +316,12 @@ function Tags() {
         </div>
       </div>
       <Modal
-        title="Nuova etichetta"
-        open={creating}
+        title={editing ? `Modifica ${editing.name}` : "Nuova etichetta"}
+        open={creating || !!editing}
         busy={saving}
-        onClose={() => setCreating(false)}
+        onClose={close}
       >
-        <TagForm label="Nuova etichetta" onDone={() => setCreating(false)} />
-      </Modal>
-      <Modal
-        title={`Modifica ${editing?.name}`}
-        open={!!editing}
-        busy={saving}
-        onClose={() => setEditingId(null)}
-      >
-        {editing && (
-          <TagForm
-            label={`Modifica ${editing.name}`}
-            tag={editing}
-            onDone={() => setEditingId(null)}
-          />
-        )}
+        <TagForm tag={editing} onDone={close} />
       </Modal>
     </Card>
   );

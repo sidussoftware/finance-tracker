@@ -2,6 +2,7 @@ package io.github.sidussoftware.financetracker.config;
 
 import java.util.List;
 import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
@@ -20,6 +21,13 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
+  /** Unique index → what to tell the user. */
+  private static final Map<String, String> NAME_TAKEN =
+      Map.of(
+          "uq_positions_name", "Esiste già una posizione con questo nome.",
+          "uq_categories_type_name", "Esiste già una categoria con questo nome.",
+          "uq_tags_name", "Esiste già un'etichetta con questo nome.");
+
   @ExceptionHandler(AuthenticationException.class)
   ProblemDetail authenticationFailed() {
     return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Bad credentials");
@@ -33,6 +41,16 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(ConflictException.class)
   ProblemDetail conflict(ConflictException e) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+  }
+
+  /** Only the database checks for a taken name: it also catches two saves at the same time. */
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  ProblemDetail nameTaken(DataIntegrityViolationException e) {
+    return NAME_TAKEN.entrySet().stream()
+        .filter(index -> String.valueOf(e.getMessage()).contains(index.getKey()))
+        .findFirst()
+        .map(index -> ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, index.getValue()))
+        .orElseThrow(() -> e);
   }
 
   @ExceptionHandler(ObjectOptimisticLockingFailureException.class)

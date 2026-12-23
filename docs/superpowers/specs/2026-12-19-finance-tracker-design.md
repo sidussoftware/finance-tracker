@@ -95,7 +95,7 @@ L'euro non ha righe: vale sempre 1.
 - Ogni giorno alle 17:00 `Europe/Zurich` (e anche all'avvio): scarica gli ultimi 90 giorni. L'inserimento è
   idempotente (`ON CONFLICT DO NOTHING`), quindi i 90 giorni coprono da soli i giorni in cui l'app era spenta
   o lo scarico è fallito.
-- Un errore di scarico si logga (e va a Sentry) e non blocca l'app; il giro successivo riprova.
+- Un errore di scarico si logga e non blocca l'app; il giro successivo riprova.
 - I cambi si aggiungono e non si cancellano mai.
 
 **Valute ammesse** per posizioni e movimenti nuovi: `CHF`, `EUR` e ogni valuta con almeno un cambio negli
@@ -267,7 +267,7 @@ Ogni movimento si converte al cambio della sua `booking_date`.
 ### Privacy
 
 I dati sono solo del proprietario e li usa solo lui. `docs/privacy.md` dal template, breve: categorie di dati
-(valori patrimoniali, movimenti), processori (Hetzner, storage S3 dei backup, Sentry senza PII), conservazione
+(valori patrimoniali, movimenti), processori (Hetzner, storage S3 dei backup), conservazione
 (finché il proprietario non li cancella; backup 12 mesi). Lo scarico dei cambi BCE non invia dati personali.
 Non servono informativa pubblica, export o cancellazione dell'account.
 

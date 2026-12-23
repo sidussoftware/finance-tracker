@@ -31,6 +31,10 @@ spring:
     error:
       include-stacktrace: never
       include-message: never
+    resources:
+      cache:
+        cachecontrol:
+          no-cache: true # keep the files, but ask if they changed; security would send no-store
   mvc:
     problemdetails:
       enabled: true
@@ -59,8 +63,6 @@ management:
         include: health
 
 app:
-  base-url: ${APP_URL}
-  frontend-origin: ${FRONTEND_ORIGIN}
   owner:
     username: ${APP_OWNER_USERNAME:}
     password-hash: ${APP_OWNER_PASSWORD_HASH:}
@@ -86,9 +88,6 @@ spring:
   config:
     activate:
       on-profile: prod
-springdoc:
-  api-docs:
-    enabled: false
 logging:
   structured:
     format:

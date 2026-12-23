@@ -1,5 +1,7 @@
 package io.github.sidussoftware.financetracker.rates;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -7,6 +9,19 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public final class ExchangeRateTestData {
 
   private ExchangeRateTestData() {}
+
+  /** 2026-11-02 and 2026-12-01, with other rates in each month. */
+  public static void novemberAndDecember(JdbcClient jdbc) {
+    LocalDate november = LocalDate.of(2026, 11, 2);
+    LocalDate december = LocalDate.of(2026, 12, 1);
+    replaceAll(
+        jdbc,
+        List.of(
+            new ExchangeRate(november, "CHF", new BigDecimal("0.93")),
+            new ExchangeRate(november, "USD", new BigDecimal("1.04")),
+            new ExchangeRate(december, "CHF", new BigDecimal("0.95")),
+            new ExchangeRate(december, "USD", new BigDecimal("1.00"))));
+  }
 
   public static void replaceAll(JdbcClient jdbc, List<ExchangeRate> rates) {
     jdbc.sql("delete from exchange_rates").update();

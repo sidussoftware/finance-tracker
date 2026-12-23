@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { formatChf, formatNumber, shortMonth } from "../format";
 
 export const INK = "var(--ink)";
@@ -27,3 +28,11 @@ export const tooltipProps = {
   itemStyle: { color: INK },
 } as const;
 export const activeDot = { stroke: "var(--surface)" };
+
+/** In the order of the chart; the names in ink, not in the colour of the series. */
+export const legendProps = {
+  itemSorter: null,
+  wrapperStyle: { fontSize: "0.75rem" },
+  formatter: (name: string) =>
+    createElement("span", { style: { color: INK } }, name),
+} as const;
