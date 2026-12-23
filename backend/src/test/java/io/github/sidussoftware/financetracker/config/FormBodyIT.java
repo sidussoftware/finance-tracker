@@ -4,10 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.github.sidussoftware.financetracker.TestcontainersConfiguration;
+import jakarta.servlet.MultipartConfigElement;
 import jakarta.servlet.ServletInputStream;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -24,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class FormBodyIT {
 
   @Autowired MockMvc mvc;
+  @Autowired ObjectProvider<MultipartConfigElement> uploads;
 
   /** Spring's form filter reads the whole body into memory, whatever its size, before the login. */
   @ParameterizedTest
@@ -46,5 +50,13 @@ class FormBodyIT {
             })
         .andExpect(status().isForbidden()); // no CSRF token
     assertThat(read).isFalse();
+  }
+
+  /**
+   * Without this configuration the server never parses an upload, which it did before the login.
+   */
+  @Test
+  void uploadsAreOff() {
+    assertThat(uploads.getIfAvailable()).isNull();
   }
 }

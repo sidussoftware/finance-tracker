@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -34,6 +35,9 @@ class SecurityConfig {
             auth.requestMatchers(HttpMethod.POST, "/api/v1/auth/login")
                 .permitAll()
                 .requestMatchers("/api/**")
+                .authenticated()
+                // heapdump, env, ...: whatever a setting exposes
+                .requestMatchers(EndpointRequest.toAnyEndpoint().excluding("health"))
                 .authenticated()
                 // app shell, static files, /actuator/health: they hold no data
                 .anyRequest()
