@@ -36,3 +36,20 @@ jobs:
         if: hashFiles('frontend/package.json') != ''
         working-directory: frontend
         run: npm ci && npm run lint && npm run typecheck && npm test && npm run build
+
+      # The image of a release or of staging: built nowhere else before the merge.
+      - name: Docker image (builds and starts with the production compose file)
+        working-directory: deploy
+        run: |
+          # As on a server, with throwaway values (the password hash is the dev one of backend/.env.example)
+          cp .env.example .env
+          cat >> .env <<'EOF'
+          APP_TAG=ci
+          PRIVATE_IP=127.0.0.1
+          POSTGRES_PASSWORD=ci
+          APP_OWNER_USERNAME=ci
+          APP_OWNER_PASSWORD_HASH='{bcrypt}$2y$10$.1p81FVqMtAIBENCCOj5WOSQhGWrKcy7yX8jvvfFlkKvVfTKJqlXy'
+          EOF
+          docker build -f ../backend/Dockerfile -t ghcr.io/sidussoftware/finance-tracker:ci ..
+          docker compose up -d --wait || { docker compose logs app; exit 1; }
+          curl -fsS http://127.0.0.1:8084/ | grep '/assets/index-'
