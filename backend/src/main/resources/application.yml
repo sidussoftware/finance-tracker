@@ -27,6 +27,9 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+    formcontent:
+      filter:
+        enabled: false # the API takes JSON only; the filter reads whole bodies into memory before the login
   data:
     web:
       pageable:
