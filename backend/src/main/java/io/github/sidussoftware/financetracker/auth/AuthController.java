@@ -12,7 +12,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextHolderStrategy;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,13 +27,14 @@ class AuthController {
   private final AuthenticationManager authenticationManager;
   private final SecurityContextHolderStrategy contextHolder =
       SecurityContextHolder.getContextHolderStrategy();
-  private final SecurityContextRepository contextRepository =
-      new HttpSessionSecurityContextRepository();
+  private final SecurityContextRepository contextRepository;
   private final SessionAuthenticationStrategy sessionFixation =
       new ChangeSessionIdAuthenticationStrategy();
 
-  AuthController(AuthenticationManager authenticationManager) {
+  AuthController(
+      AuthenticationManager authenticationManager, SecurityContextRepository contextRepository) {
     this.authenticationManager = authenticationManager;
+    this.contextRepository = contextRepository;
   }
 
   @PostMapping("/login")

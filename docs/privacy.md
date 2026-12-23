@@ -14,7 +14,7 @@ Last reviewed: 2026-12-22
 
 | Purpose | Data categories | Data subjects | Legal basis | Retention |
 |---------|-----------------|---------------|-------------|-----------|
-| Login | owner username, password hash (in the server `.env`), session | Owner | Own use | Session: until logout or expiry |
+| Login | owner username, password hash (in the server `.env`), session | Owner | Own use | Session: until logout, expiry or a password change |
 | Net worth tracking | positions (name, type, currency), monthly values | Owner | Own use | Until the owner deletes them |
 | Income and expenses | transactions (date, amount, currency, category, tags, note) | Owner | Own use | Until the owner deletes them |
 | Security logs | IP address, user agent, timestamps | Owner | Security | 30 days |

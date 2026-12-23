@@ -40,6 +40,9 @@ echo "{bcrypt}$(htpasswd -bnBC 10 "" 'your-password' | tr -d ':\n')"
 (`htpasswd` is in `apache2-utils`.) In the server's `.env`, read by Docker Compose, put the value in
 single quotes, `APP_OWNER_PASSWORD_HASH='{bcrypt}$2y$10$...'`, otherwise Compose reads every `$` as a variable.
 
+To change the password, replace the hash and run `docker compose up -d` (a `restart` would keep the old hash).
+That also ends every open session.
+
 ### ECB exchange rates
 
 The app downloads the ECB reference rates at startup and every day at 17:00 Europe/Zurich, so the backend

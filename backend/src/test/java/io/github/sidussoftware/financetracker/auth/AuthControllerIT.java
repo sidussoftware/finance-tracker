@@ -11,14 +11,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.sidussoftware.financetracker.FinanceTrackerApplication;
 import io.github.sidussoftware.financetracker.TestcontainersConfiguration;
+import jakarta.servlet.http.Cookie;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -35,6 +47,7 @@ class AuthControllerIT {
 
   @Autowired MockMvc mvc;
   @Autowired JdbcClient jdbc;
+  @Autowired JdbcConnectionDetails database;
 
   @Test
   void unauthenticatedGetSetsCsrfCookie() throws Exception {
@@ -121,12 +134,47 @@ class AuthControllerIT {
   }
 
   @Test
+  void sessionSurvivesARestartButNotAPasswordChange() throws Exception {
+    var session = login(mvc);
+    assertThat(meAfterRestart(session)).isEqualTo(200);
+    var newHash = "{bcrypt}" + new BCryptPasswordEncoder(4).encode("new-password");
+    assertThat(meAfterRestart(session, "--app.owner.password-hash=" + newHash)).isEqualTo(401);
+  }
+
+  /** A second instance of the app on the same database, as after a deploy. */
+  private int meAfterRestart(Cookie session, String... changes) throws Exception {
+    var args =
+        Stream.concat(
+            Stream.of(
+                "--server.port=0",
+                "--spring.docker.compose.enabled=false",
+                "--spring.datasource.url=" + database.getJdbcUrl(),
+                "--spring.datasource.username=" + database.getUsername(),
+                "--spring.datasource.password=" + database.getPassword()),
+            Stream.of(changes));
+    try (var app =
+            new SpringApplicationBuilder(FinanceTrackerApplication.class)
+                .profiles("test")
+                .run(args.toArray(String[]::new));
+        var http = HttpClient.newHttpClient()) {
+      var me = "http://localhost:%s/api/v1/auth/me";
+      var request =
+          HttpRequest.newBuilder(
+                  URI.create(me.formatted(app.getEnvironment().getProperty("local.server.port"))))
+              .header("Cookie", "SESSION=" + session.getValue())
+              .build();
+      return http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+  }
+
+  @Test
   void sessionStoredInDatabase() throws Exception {
-    login(mvc);
+    var id = new String(Base64.getDecoder().decode(login(mvc).getValue()), StandardCharsets.UTF_8);
     assertThat(
-            jdbc.sql("select count(*) from spring_session where principal_name = 'owner'")
+            jdbc.sql("select count(*) from spring_session where session_id = ?")
+                .param(id)
                 .query(Long.class)
                 .single())
-        .isPositive();
+        .isEqualTo(1);
   }
 }

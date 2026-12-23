@@ -1,5 +1,9 @@
 package io.github.sidussoftware.financetracker.config;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -16,13 +20,17 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 
 @Configuration
 class SecurityConfig {
 
   @Bean
-  SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-    return http.authorizeHttpRequests(auth ->
+  SecurityFilterChain securityFilterChain(
+      HttpSecurity http, SecurityContextRepository contextRepository) throws Exception {
+    return http.securityContext(context -> context.securityContextRepository(contextRepository))
+        .authorizeHttpRequests(auth ->
             auth.requestMatchers(HttpMethod.POST, "/api/v1/auth/login")
                 .permitAll()
                 .requestMatchers("/api/**")
@@ -41,6 +49,21 @@ class SecurityConfig {
                 .logoutSuccessHandler(
                     new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
         .build();
+  }
+
+  /**
+   * Keeps the login in the session under a name made from the password hash: once the password
+   * changes, no older session holds a login any more.
+   */
+  @Bean
+  SecurityContextRepository securityContextRepository(AppProperties properties)
+      throws NoSuchAlgorithmException {
+    var digest =
+        MessageDigest.getInstance("SHA-256")
+            .digest(properties.owner().passwordHash().getBytes(StandardCharsets.UTF_8));
+    var repository = new HttpSessionSecurityContextRepository();
+    repository.setSpringSecurityContextKey("LOGIN_" + HexFormat.of().formatHex(digest));
+    return repository;
   }
 
   @Bean
