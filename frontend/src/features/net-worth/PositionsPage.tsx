@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { fieldError, formError } from "../../api/errors";
 import { Field } from "../../components/Field";
+import { FormFooter } from "../../components/FormFooter";
 import { focusAfterDelete, useFocusBack } from "../../components/useFocusBack";
 import {
   Badge,
@@ -15,12 +16,7 @@ import {
   PageHeader,
 } from "../../components/ui";
 import { useCurrencyOptions } from "../currencies/useCurrencies";
-import {
-  useCreatePosition,
-  useDeletePosition,
-  usePositions,
-  useUpdatePosition,
-} from "./api";
+import { useDeletePosition, usePositions, useSavePosition } from "./api";
 import {
   POSITION_TYPES,
   type Position,
@@ -29,35 +25,33 @@ import {
   TYPE_LABELS,
 } from "./types";
 
-type FormProps = {
-  label: string;
-  initial: PositionInput;
-  locked?: boolean;
-  submitText: string;
-  error: Error | null;
-  pending: boolean;
-  onSubmit: (input: PositionInput) => void;
-  onCancel: () => void;
-};
+const EMPTY: PositionInput = { name: "", type: "CONTO", currency: "CHF" };
 
-function PositionForm(props: FormProps) {
-  const { label, initial, locked, error } = props;
-  const [input, setInput] = useState(initial);
-  const options = useCurrencyOptions(initial.currency);
+function PositionForm({
+  position,
+  onDone,
+}: {
+  position?: Position;
+  onDone: () => void;
+}) {
+  const save = useSavePosition();
+  const [input, setInput] = useState<PositionInput>(position ?? EMPTY);
+  const options = useCurrencyOptions(position?.currency ?? "CHF");
+  const locked = position?.hasValues;
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    props.onSubmit(input);
+    const { name, type, currency } = input;
+    save.mutate({ ...position, name, type, currency }, { onSuccess: onDone });
   }
 
-  const message = formError(error);
   return (
     <form
-      aria-label={label}
+      aria-label={position ? `Modifica ${position.name}` : "Nuova posizione"}
       className="flex flex-col gap-4"
       onSubmit={onSubmit}
     >
-      <Field label="Nome" error={fieldError(error, "name")}>
+      <Field label="Nome" error={fieldError(save.error, "name")}>
         {(attrs) => (
           <input
             {...attrs}
@@ -67,7 +61,7 @@ function PositionForm(props: FormProps) {
           />
         )}
       </Field>
-      <Field label="Tipo" error={fieldError(error, "type")}>
+      <Field label="Tipo" error={fieldError(save.error, "type")}>
         {(attrs) => (
           <select
             {...attrs}
@@ -88,7 +82,7 @@ function PositionForm(props: FormProps) {
           </select>
         )}
       </Field>
-      <Field label="Valuta" error={fieldError(error, "currency")}>
+      <Field label="Valuta" error={fieldError(save.error, "currency")}>
         {(attrs) => (
           <select
             {...attrs}
@@ -107,71 +101,18 @@ function PositionForm(props: FormProps) {
           Tipo e valuta non si cambiano dopo il primo valore inserito.
         </p>
       )}
-      {message && <ErrorAlert>{message}</ErrorAlert>}
-      <div className="flex justify-end gap-2">
-        <Button onClick={props.onCancel} disabled={props.pending}>
-          Annulla
-        </Button>
-        <Button type="submit" variant="primary" disabled={props.pending}>
-          {props.submitText}
-        </Button>
-      </div>
+      <FormFooter
+        save={save}
+        submitText={position ? "Salva" : "Aggiungi"}
+        onCancel={onDone}
+      />
     </form>
-  );
-}
-
-const EMPTY: PositionInput = { name: "", type: "CONTO", currency: "CHF" };
-
-function NewPosition({ onDone }: { onDone: () => void }) {
-  const create = useCreatePosition();
-  return (
-    <PositionForm
-      label="Nuova posizione"
-      initial={EMPTY}
-      submitText="Aggiungi"
-      error={create.error}
-      pending={create.isPending}
-      onSubmit={(input) => create.mutate(input, { onSuccess: onDone })}
-      onCancel={onDone}
-    />
-  );
-}
-
-function EditPosition({
-  position,
-  onDone,
-}: {
-  position: Position;
-  onDone: () => void;
-}) {
-  const update = useUpdatePosition();
-  return (
-    <PositionForm
-      label={`Modifica ${position.name}`}
-      initial={position}
-      locked={position.hasValues}
-      submitText="Salva"
-      error={update.error}
-      pending={update.isPending}
-      onSubmit={(input) =>
-        update.mutate(
-          {
-            ...input,
-            id: position.id,
-            archived: position.archived,
-            version: position.version,
-          },
-          { onSuccess: onDone },
-        )
-      }
-      onCancel={onDone}
-    />
   );
 }
 
 export function PositionsPage() {
   const positions = usePositions();
-  const archive = useUpdatePosition();
+  const archive = useSavePosition();
   const remove = useDeletePosition();
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -180,6 +121,11 @@ export function PositionsPage() {
   const saving = useIsMutating() > 0;
 
   useFocusBack(editingId);
+
+  function close() {
+    setCreating(false);
+    setEditingId(null);
+  }
 
   function onDelete(position: Position) {
     if (window.confirm(`Eliminare la posizione ${position.name}?`))
@@ -273,22 +219,12 @@ export function PositionsPage() {
         )}
       </div>
       <Modal
-        title="Nuova posizione"
-        open={creating}
+        title={editing ? `Modifica ${editing.name}` : "Nuova posizione"}
+        open={creating || !!editing}
         busy={saving}
-        onClose={() => setCreating(false)}
+        onClose={close}
       >
-        <NewPosition onDone={() => setCreating(false)} />
-      </Modal>
-      <Modal
-        title={`Modifica ${editing?.name}`}
-        open={!!editing}
-        busy={saving}
-        onClose={() => setEditingId(null)}
-      >
-        {editing && (
-          <EditPosition position={editing} onDone={() => setEditingId(null)} />
-        )}
+        <PositionForm position={editing} onDone={close} />
       </Modal>
     </>
   );

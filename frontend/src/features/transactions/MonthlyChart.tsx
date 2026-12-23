@@ -10,15 +10,17 @@ import {
   YAxis,
 } from "recharts";
 import { Chart } from "../../components/chart";
+import { ChartTable } from "../../components/ChartTable";
 import {
+  activeDot,
   amountTick,
   AXIS,
   axisProps,
   GRID,
   INK,
+  legendProps,
   tooltipProps,
 } from "../../components/chartStyle";
-import { TableScroll } from "../../components/TableScroll";
 import {
   formatChf,
   formatMonth,
@@ -60,13 +62,7 @@ export function MonthlyChart({ report }: { report: MonthlyReport }) {
             cursor={{ fill: GRID, fillOpacity: 0.5, stroke: "none" }}
             labelFormatter={(m) => formatMonth(String(m))}
           />
-          <Legend
-            itemSorter={null}
-            wrapperStyle={{ fontSize: "0.75rem" }}
-            formatter={(name: string) => (
-              <span style={{ color: INK }}>{name}</span>
-            )}
-          />
+          <Legend {...legendProps} />
           <ReferenceLine y={0} stroke={AXIS} />
           <Bar
             dataKey="income"
@@ -86,53 +82,45 @@ export function MonthlyChart({ report }: { report: MonthlyReport }) {
             stroke={INK}
             strokeWidth={2}
             dot={{ r: 4, strokeWidth: 2, stroke: "var(--surface)", fill: INK }}
-            activeDot={{ stroke: "var(--surface)" }}
+            activeDot={activeDot}
             isAnimationActive={false}
           />
         </ComposedChart>
       </Chart>
-      <details className="mt-3 text-sm">
-        <summary className="w-fit cursor-pointer py-1 text-accent">
-          Tabella
-        </summary>
-        <TableScroll label={title}>
-          <table className="data-table">
-            <caption className="sr-only">{title}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Mese</th>
-                <th scope="col" className="number">
-                  Entrate
-                </th>
-                <th scope="col" className="number">
-                  Uscite
-                </th>
-                <th scope="col" className="number">
-                  Saldo
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.months.map((m) => (
-                <tr key={m.month}>
-                  <th scope="row">{formatMonth(m.month)}</th>
-                  <td className="number">{formatChf(m.incomeChf)}</td>
-                  <td className="number">{formatChf(m.expenseChf)}</td>
-                  <td className="number">{formatSignedChf(m.balanceChf)}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row">Totale</th>
-                <td className="number">{formatChf(report.incomeChf)}</td>
-                <td className="number">{formatChf(report.expenseChf)}</td>
-                <td className="number">{formatSignedChf(report.balanceChf)}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </TableScroll>
-      </details>
+      <ChartTable title={title}>
+        <thead>
+          <tr>
+            <th scope="col">Mese</th>
+            <th scope="col" className="number">
+              Entrate
+            </th>
+            <th scope="col" className="number">
+              Uscite
+            </th>
+            <th scope="col" className="number">
+              Saldo
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {report.months.map((m) => (
+            <tr key={m.month}>
+              <th scope="row">{formatMonth(m.month)}</th>
+              <td className="number">{formatChf(m.incomeChf)}</td>
+              <td className="number">{formatChf(m.expenseChf)}</td>
+              <td className="number">{formatSignedChf(m.balanceChf)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Totale</th>
+            <td className="number">{formatChf(report.incomeChf)}</td>
+            <td className="number">{formatChf(report.expenseChf)}</td>
+            <td className="number">{formatSignedChf(report.balanceChf)}</td>
+          </tr>
+        </tfoot>
+      </ChartTable>
     </figure>
   );
 }

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type Page } from "../../api/client";
+import { allPages, api, save } from "../../api/client";
+import { useInvalidatingMutation } from "../../api/useInvalidatingMutation";
 import type {
   MonthResponse,
   MonthValue,
@@ -10,47 +11,34 @@ import type {
 
 const netWorth = ["net-worth"] as const;
 
-function useInvalidatingMutation<T, R>(mutationFn: (input: T) => Promise<R>) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: netWorth }),
-  });
-}
-
 export const usePositions = () =>
   useQuery({
     queryKey: [...netWorth, "positions"],
-    // shortcut: one page of 100 (the API maximum); add paging past 100 positions.
-    queryFn: () => api<Page<Position>>("/positions?size=100"),
-    select: (page) => page.content,
+    queryFn: () => allPages<Position>("/positions"),
   });
 
-export const useCreatePosition = () =>
-  useInvalidatingMutation((input: PositionInput) =>
-    api<Position>("/positions", {
-      method: "POST",
-      body: JSON.stringify(input),
-    }),
-  );
-
-export const useUpdatePosition = () =>
+export const useSavePosition = () =>
   useInvalidatingMutation(
-    (p: PositionInput & Pick<Position, "id" | "archived" | "version">) =>
-      api<Position>(`/positions/${p.id}`, {
-        method: "PUT",
-        body: JSON.stringify({
-          name: p.name,
-          type: p.type,
-          currency: p.currency,
-          archived: p.archived,
-          version: p.version,
-        }),
+    netWorth,
+    ({
+      id,
+      name,
+      type,
+      currency,
+      archived,
+      version,
+    }: PositionInput & Partial<Position>) =>
+      save<Position>("/positions", id, {
+        name,
+        type,
+        currency,
+        archived,
+        version,
       }),
   );
 
 export const useDeletePosition = () =>
-  useInvalidatingMutation((id: string) =>
+  useInvalidatingMutation(netWorth, (id: string) =>
     api<void>(`/positions/${id}`, { method: "DELETE" }),
   );
 

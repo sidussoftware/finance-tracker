@@ -104,6 +104,20 @@ describe("PositionsPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("reads every page of the positions", async () => {
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(
+        jsonResponse(200, {
+          content: url.includes("page=1") ? [vwce] : [ubs],
+          page: { size: 100, number: 0, totalElements: 101, totalPages: 2 },
+        }),
+      ),
+    );
+    renderAt("/patrimonio/posizioni", <PositionsPage />);
+    expect(await screen.findByText("VWCE")).toBeInTheDocument();
+    expect(screen.getByText("UBS")).toBeInTheDocument();
+  });
+
   it("creates a position and refreshes the list", async () => {
     server(() => jsonResponse(201, { ...ubs, id: "p3", name: "Apple" }));
     renderAt("/patrimonio/posizioni", <PositionsPage />);

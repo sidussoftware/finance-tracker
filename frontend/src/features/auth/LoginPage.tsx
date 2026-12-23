@@ -3,6 +3,7 @@ import { LockKeyhole } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router";
 import { api, ApiError } from "../../api/client";
+import { Field } from "../../components/Field";
 import { Button, ErrorAlert } from "../../components/ui";
 import { type CurrentUser, currentUserKey } from "./useCurrentUser";
 
@@ -59,39 +60,29 @@ export function LoginPage() {
           aria-describedby={message ? "login-error" : undefined}
           className="flex flex-col gap-4"
         >
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="username"
-              className="text-xs font-medium text-ink-2"
-            >
-              Nome utente
-            </label>
-            <input
-              id="username"
-              className="input"
-              autoComplete="username"
-              required
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="password"
-              className="text-xs font-medium text-ink-2"
-            >
-              Password
-            </label>
-            <input
-              id="password"
-              className="input"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
+          <Field label="Nome utente">
+            {(attrs) => (
+              <input
+                {...attrs}
+                autoComplete="username"
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Password">
+            {(attrs) => (
+              <input
+                {...attrs}
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            )}
+          </Field>
           {message && <ErrorAlert id="login-error">{message}</ErrorAlert>}
           <Button type="submit" variant="primary" disabled={mutation.isPending}>
             Accedi

@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
-import { fieldError, formError } from "../../api/errors";
+import { fieldError } from "../../api/errors";
 import { Field } from "../../components/Field";
-import { Button, ErrorAlert } from "../../components/ui";
+import { FormFooter } from "../../components/FormFooter";
 import { parseDecimal, today } from "../../format";
 import { useCurrencyOptions } from "../currencies/useCurrencies";
 import { useCategories, useSaveTransaction, useTags } from "./api";
@@ -65,7 +65,6 @@ export function TransactionForm({
     );
   }
 
-  const message = formError(save.error);
   return (
     <form
       aria-label={initial ? "Modifica movimento" : "Nuovo movimento"}
@@ -182,15 +181,7 @@ export function TransactionForm({
           />
         )}
       </Field>
-      {message && <ErrorAlert>{message}</ErrorAlert>}
-      <div className="flex justify-end gap-2">
-        <Button onClick={onDone} disabled={save.isPending}>
-          Annulla
-        </Button>
-        <Button type="submit" variant="primary" disabled={save.isPending}>
-          Salva
-        </Button>
-      </div>
+      <FormFooter save={save} submitText="Salva" onCancel={onDone} />
     </form>
   );
 }

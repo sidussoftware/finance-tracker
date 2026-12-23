@@ -53,6 +53,13 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return res.status === 204 ? (undefined as T) : res.json();
 }
 
+/** POST without an id, PUT with it. */
+export const save = <R>(path: string, id: string | undefined, body: unknown) =>
+  api<R>(id ? `${path}/${id}` : path, {
+    method: id ? "PUT" : "POST",
+    body: JSON.stringify(body),
+  });
+
 export type Page<T> = {
   content: T[];
   page: {
