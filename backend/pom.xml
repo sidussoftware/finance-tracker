@@ -62,6 +62,8 @@
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 			<version>3.3.0</version>
+			<!-- development only: not in the server jar, with its public Swagger UI files and YAML body parser -->
+			<optional>true</optional>
 		</dependency>
 		<dependency>
 			<groupId>org.flywaydb</groupId>
